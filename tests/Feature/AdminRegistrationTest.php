@@ -25,6 +25,7 @@ class AdminRegistrationTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(\Database\Seeders\NationalitySeeder::class);
         $this->staff = User::factory()->create([
+            'role_id' => \App\Models\Role::where('name', 'admin')->value('id'),
             'email_verified_at' => now(),
             'is_active' => true,
         ]);
@@ -39,6 +40,7 @@ class AdminRegistrationTest extends TestCase
             'start_date' => now()->addDays(10),
             'end_date' => now()->addDays(12),
             'max_capacity' => null,
+            'created_by' => $this->staff->id,
         ]);
     }
 

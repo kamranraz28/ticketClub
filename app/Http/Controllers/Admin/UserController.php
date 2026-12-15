@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreUserRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -20,9 +21,16 @@ class UserController extends Controller
         $this->authorizeResource(User::class, 'user');
     }
 
+    private function eventOptions()
+    {
+        return Event::query()
+            ->orderByDesc('start_date')
+            ->get(['id', 'uuid', 'title', 'start_date', 'status']);
+    }
+
     public function index(Request $request): Response
     {
-        $users = User::with('role')
+        $users = User::with(['role', 'assignedEvents:id,title'])
             ->when($request->search, fn ($q, $v) => $q->where(function ($q) use ($v) {
                 $q->where('name', 'like', "%{$v}%")
                   ->orWhere('email', 'like', "%{$v}%")
@@ -45,19 +53,27 @@ class UserController extends Controller
     {
         return Inertia::render('Admin/Users/Create', [
             'roles' => Role::all(),
+            'events' => $this->eventOptions(),
         ]);
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
     {
+        $validated = $request->validated();
+        $eventIds = $validated['event_ids'] ?? [];
+        unset($validated['event_ids']);
+
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-            'role_id' => $request->role_id,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'password' => Hash::make($validated['password']),
+            'role_id' => $validated['role_id'],
             'is_active' => $request->boolean('is_active', true),
+            'email_verified_at' => now(),
         ]);
+
+        $user->assignedEvents()->sync($eventIds);
 
         return redirect()->route('admin.users.index')
             ->with('success', "User {$user->name} created successfully.");
@@ -65,7 +81,7 @@ class UserController extends Controller
 
     public function show(User $user): Response
     {
-        $user->load('role');
+        $user->load(['role', 'assignedEvents:id,title,start_date']);
 
         return Inertia::render('Admin/Users/Show', [
             'user' => $user,
@@ -74,21 +90,31 @@ class UserController extends Controller
 
     public function edit(User $user): Response
     {
+        $user->load(['role', 'assignedEvents:id,title']);
+
         return Inertia::render('Admin/Users/Edit', [
             'user' => $user,
             'roles' => Role::all(),
+            'events' => $this->eventOptions(),
         ]);
     }
 
     public function update(UpdateUserRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
+        $hasEventIds = array_key_exists('event_ids', $data);
+        $eventIds = $data['event_ids'] ?? [];
+        unset($data['event_ids']);
 
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);
         }
 
         $user->update($data);
+
+        if ($hasEventIds) {
+            $user->assignedEvents()->sync($eventIds);
+        }
 
         return redirect()->route('admin.users.index')
             ->with('success', "User {$user->name} updated successfully.");

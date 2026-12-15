@@ -17,16 +17,45 @@ use Inertia\Response;
 
 class ScannerController extends Controller
 {
+    private function accessibleEventIds(Request $request): ?array
+    {
+        $user = $request->user();
+
+        return $user->isSuperAdmin() ? null : $user->accessibleEventIds();
+    }
+
+    private function eventOptions(Request $request)
+    {
+        return Event::query()
+            ->when(! $request->user()->isSuperAdmin(), fn ($q) => $q->whereIn('id', $this->accessibleEventIds($request)))
+            ->orderByDesc('start_date')
+            ->get(['id', 'uuid', 'title', 'start_date', 'venue_name', 'status']);
+    }
+
+    private function ensureScannerAccessible(Request $request, User $scanner): void
+    {
+        $ids = $this->accessibleEventIds($request);
+        if ($ids === null) {
+            return;
+        }
+
+        if (! $scanner->assignedEvents()->whereIn('events.id', $ids)->exists()) {
+            abort(403);
+        }
+    }
+
     public function index(Request $request): Response
     {
         $filters = $request->only(['search', 'status']);
-
         $roleId = Role::where('name', 'checkin-staff')->value('id');
+        $accessibleIds = $this->accessibleEventIds($request);
 
-        $query = User::query()
+        $baseQuery = fn () => User::query()
             ->where('role_id', $roleId)
+            ->when($accessibleIds !== null, fn ($q) => $q->whereHas('assignedEvents', fn ($e) => $e->whereIn('events.id', $accessibleIds)));
+
+        $query = $baseQuery()
             ->with(['assignedEvents:id,uuid,title,start_date,venue_name'])
-            ->withCount('assignedEvents')
             ->latest();
 
         if (!empty($filters['search'])) {
@@ -45,44 +74,51 @@ class ScannerController extends Controller
         }
 
         $scanners = $query->paginate($request->integer('per_page', 15))->withQueryString()
-            ->through(fn (User $scanner) => [
-                'uuid' => $scanner->uuid,
-                'name' => $scanner->name,
-                'email' => $scanner->email,
-                'phone' => $scanner->phone,
-                'is_active' => $scanner->is_active,
-                'last_login_at' => $scanner->last_login_at,
-                'events_count' => $scanner->assigned_events_count,
-                'events' => $scanner->assignedEvents->map(fn (Event $e) => [
-                    'uuid' => $e->uuid,
-                    'title' => $e->title,
-                    'venue_name' => $e->venue_name,
-                ]),
-            ]);
+            ->through(function (User $scanner) use ($accessibleIds) {
+                $events = $scanner->assignedEvents
+                    ->when($accessibleIds !== null, fn ($c) => $c->whereIn('id', $accessibleIds))
+                    ->values();
+
+                return [
+                    'uuid' => $scanner->uuid,
+                    'name' => $scanner->name,
+                    'email' => $scanner->email,
+                    'phone' => $scanner->phone,
+                    'is_active' => $scanner->is_active,
+                    'last_login_at' => $scanner->last_login_at,
+                    'events_count' => $events->count(),
+                    'events' => $events->map(fn (Event $e) => [
+                        'uuid' => $e->uuid,
+                        'title' => $e->title,
+                        'venue_name' => $e->venue_name,
+                    ]),
+                ];
+            });
 
         return Inertia::render('Scanners/Index', [
             'scanners' => $scanners,
             'filters' => $filters,
             'stats' => [
-                'total' => User::where('role_id', $roleId)->count(),
-                'active' => User::where('role_id', $roleId)->where('is_active', true)->count(),
-                'inactive' => User::where('role_id', $roleId)->where('is_active', false)->count(),
+                'total' => $baseQuery()->count(),
+                'active' => $baseQuery()->where('is_active', true)->count(),
+                'inactive' => $baseQuery()->where('is_active', false)->count(),
             ],
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Scanners/Create', [
-            'events' => $this->eventOptions(),
+            'events' => $this->eventOptions($request),
         ]);
     }
 
     public function store(StoreScannerRequest $request): RedirectResponse
     {
         $roleId = Role::where('name', 'checkin-staff')->value('id');
+        $accessibleIds = $this->accessibleEventIds($request);
 
-        $scanner = DB::transaction(function () use ($request, $roleId) {
+        $scanner = DB::transaction(function () use ($request, $roleId, $accessibleIds) {
             $scanner = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
@@ -93,7 +129,7 @@ class ScannerController extends Controller
                 'email_verified_at' => now(),
             ]);
 
-            $scanner->assignedEvents()->sync($this->resolveEventIds($request));
+            $scanner->assignedEvents()->sync($this->resolveEventIds($request, null, $accessibleIds));
 
             return $scanner;
         });
@@ -103,9 +139,16 @@ class ScannerController extends Controller
             ->with('flash', ['success' => "Scanner {$scanner->name} created successfully."]);
     }
 
-    public function edit(User $scanner): Response
+    public function edit(Request $request, User $scanner): Response
     {
+        $this->ensureScannerAccessible($request, $scanner);
+
+        $accessibleIds = $this->accessibleEventIds($request);
         $scanner->load('assignedEvents:id');
+
+        $eventIds = $scanner->assignedEvents->pluck('id')
+            ->when($accessibleIds !== null, fn ($c) => $c->filter(fn ($id) => in_array((int) $id, $accessibleIds, true)))
+            ->values();
 
         return Inertia::render('Scanners/Edit', [
             'scanner' => [
@@ -114,15 +157,18 @@ class ScannerController extends Controller
                 'email' => $scanner->email,
                 'phone' => $scanner->phone,
                 'is_active' => $scanner->is_active,
-                'event_ids' => $scanner->assignedEvents->pluck('id')->values(),
+                'event_ids' => $eventIds,
             ],
-            'events' => $this->eventOptions(),
+            'events' => $this->eventOptions($request),
         ]);
     }
 
     public function update(UpdateScannerRequest $request, User $scanner): RedirectResponse
     {
-        DB::transaction(function () use ($request, $scanner) {
+        $this->ensureScannerAccessible($request, $scanner);
+        $accessibleIds = $this->accessibleEventIds($request);
+
+        DB::transaction(function () use ($request, $scanner, $accessibleIds) {
             $data = $request->only(['name', 'email', 'phone']);
             $data['is_active'] = $request->boolean('is_active', true);
 
@@ -131,7 +177,18 @@ class ScannerController extends Controller
             }
 
             $scanner->update($data);
-            $scanner->assignedEvents()->sync($this->resolveEventIds($request, $scanner));
+
+            $chosen = $this->resolveEventIds($request, $scanner, $accessibleIds);
+            if ($accessibleIds !== null) {
+                // Preserve assignments to events this manager cannot see.
+                $otherAssignments = $scanner->assignedEvents()
+                    ->pluck('events.id')
+                    ->filter(fn ($id) => ! in_array((int) $id, $accessibleIds, true))
+                    ->all();
+                $chosen = array_values(array_unique(array_merge($chosen, $otherAssignments)));
+            }
+
+            $scanner->assignedEvents()->sync($chosen);
         });
 
         return redirect()
@@ -139,12 +196,7 @@ class ScannerController extends Controller
             ->with('flash', ['success' => "Scanner {$scanner->name} updated successfully."]);
     }
 
-    /**
-     * One-event installs should not make the admin pick the only event.
-     * Multi-event installs still honour the chosen events (or keep an
-     * existing assignment on edit).
-     */
-    private function resolveEventIds($request, ?User $scanner = null): array
+    private function resolveEventIds($request, ?User $scanner = null, ?array $accessibleIds = null): array
     {
         $ids = collect($request->input('event_ids', []))
             ->map(fn ($id) => (int) $id)
@@ -154,23 +206,51 @@ class ScannerController extends Controller
             ->all();
 
         if ($ids !== []) {
+            if ($accessibleIds !== null) {
+                $disallowed = array_diff($ids, $accessibleIds);
+                if ($disallowed !== []) {
+                    throw ValidationException::withMessages([
+                        'event_ids' => 'You can only assign events you manage.',
+                    ]);
+                }
+            }
+
             return $ids;
         }
 
-        $all = Event::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($accessibleIds !== null) {
+            if (count($accessibleIds) === 1) {
+                return $accessibleIds;
+            }
 
-        if (count($all) === 1) {
-            return $all;
-        }
+            if ($scanner) {
+                $existing = $scanner->assignedEvents()
+                    ->pluck('events.id')
+                    ->map(fn ($id) => (int) $id)
+                    ->filter(fn ($id) => in_array($id, $accessibleIds, true))
+                    ->values()
+                    ->all();
 
-        if ($scanner) {
-            $existing = $scanner->assignedEvents()
-                ->pluck('events.id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
+                if ($existing !== []) {
+                    return $existing;
+                }
+            }
+        } else {
+            $all = Event::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-            if ($existing !== []) {
-                return $existing;
+            if (count($all) === 1) {
+                return $all;
+            }
+
+            if ($scanner) {
+                $existing = $scanner->assignedEvents()
+                    ->pluck('events.id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+
+                if ($existing !== []) {
+                    return $existing;
+                }
             }
         }
 
@@ -179,26 +259,23 @@ class ScannerController extends Controller
         ]);
     }
 
-    public function toggle(User $scanner): RedirectResponse
+    public function toggle(Request $request, User $scanner): RedirectResponse
     {
-        $scanner->update(['is_active' => !$scanner->is_active]);
+        $this->ensureScannerAccessible($request, $scanner);
+
+        $scanner->update(['is_active' => ! $scanner->is_active]);
 
         return redirect()->back()->with('flash', [
             'success' => $scanner->is_active ? 'Scanner activated.' : 'Scanner deactivated.',
         ]);
     }
 
-    public function destroy(User $scanner): RedirectResponse
+    public function destroy(Request $request, User $scanner): RedirectResponse
     {
+        $this->ensureScannerAccessible($request, $scanner);
+
         $scanner->delete();
 
         return redirect()->route('scanners.index')->with('flash', ['success' => 'Scanner deleted.']);
-    }
-
-    private function eventOptions()
-    {
-        return Event::query()
-            ->orderByDesc('start_date')
-            ->get(['id', 'uuid', 'title', 'start_date', 'venue_name', 'status']);
     }
 }

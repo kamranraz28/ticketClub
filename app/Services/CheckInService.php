@@ -321,13 +321,16 @@ class CheckInService
         });
     }
 
-    public function getDailyStats(): array
+    public function getDailyStats(?array $eventIds = null): array
     {
         $today = now()->startOfDay();
         $yesterday = now()->subDay()->startOfDay();
 
-        $todayCount = CheckIn::where('scanned_at', '>=', $today)->count();
-        $yesterdayCount = CheckIn::whereBetween('scanned_at', [$yesterday, $today])->count();
+        $scoped = fn () => CheckIn::query()
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds));
+
+        $todayCount = $scoped()->where('scanned_at', '>=', $today)->count();
+        $yesterdayCount = $scoped()->whereBetween('scanned_at', [$yesterday, $today])->count();
 
         return [
             'today' => $todayCount,
@@ -335,16 +338,16 @@ class CheckInService
             'change' => $yesterdayCount > 0
                 ? round((($todayCount - $yesterdayCount) / $yesterdayCount) * 100, 1)
                 : ($todayCount > 0 ? 100 : 0),
-            'valid_today' => CheckIn::where('scanned_at', '>=', $today)->where('is_valid', true)->count(),
-            'invalid_today' => CheckIn::where('scanned_at', '>=', $today)->where('is_valid', false)->count(),
-            'unique_customers_today' => CheckIn::where('scanned_at', '>=', $today)
+            'valid_today' => $scoped()->where('scanned_at', '>=', $today)->where('is_valid', true)->count(),
+            'invalid_today' => $scoped()->where('scanned_at', '>=', $today)->where('is_valid', false)->count(),
+            'unique_customers_today' => $scoped()->where('scanned_at', '>=', $today)
                 ->distinct('customer_id')->count('customer_id'),
-            'by_method' => CheckIn::where('scanned_at', '>=', $today)
+            'by_method' => $scoped()->where('scanned_at', '>=', $today)
                 ->selectRaw('scan_method, COUNT(*) as count')
                 ->groupBy('scan_method')
                 ->pluck('count', 'scan_method')
                 ->toArray(),
-            'hourly_breakdown' => CheckIn::where('scanned_at', '>=', $today)
+            'hourly_breakdown' => $scoped()->where('scanned_at', '>=', $today)
                 ->selectRaw($this->hourExpression().' as hour, COUNT(*) as count')
                 ->groupBy('hour')
                 ->orderBy('hour')
@@ -375,8 +378,8 @@ class CheckInService
                     ->orWhereNull('end_date');
             });
 
-        if ($user && ! $user->isAdmin()) {
-            $query->whereIn('id', $user->assignedEvents()->pluck('events.id'));
+        if ($user && ! $user->isSuperAdmin()) {
+            $query->whereIn('id', $user->accessibleEventIds());
         }
 
         return $query->orderBy('start_date')

@@ -20,6 +20,8 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $request->user()->phone,
                     'role' => $request->user()->role?->only(['name', 'display_name']),
                     'permissions' => $request->user()->role?->permissions?->pluck('name') ?? [],
+                    'is_super_admin' => $request->user()->isSuperAdmin(),
+                    'can_create_events' => $request->user()->canCreateEvent(),
                 ] : null,
             ],
             // Keeps the navbar bell in sync after marking notifications read.

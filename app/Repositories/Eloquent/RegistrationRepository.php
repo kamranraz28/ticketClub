@@ -45,6 +45,10 @@ class RegistrationRepository implements RegistrationRepositoryInterface
             $query->byEvent((int) $criteria['event_id']);
         }
 
+        if (array_key_exists('accessible_event_ids', $criteria) && $criteria['accessible_event_ids'] !== null) {
+            $query->whereIn('event_id', $criteria['accessible_event_ids']);
+        }
+
         if (!empty($criteria['date_from'])) {
             $query->byDateRange($criteria['date_from'], $criteria['date_to'] ?? null);
         }
@@ -87,9 +91,10 @@ class RegistrationRepository implements RegistrationRepositoryInterface
             ->get();
     }
 
-    public function countByStatus(): array
+    public function countByStatus(?array $eventIds = null): array
     {
         return Ticket::selectRaw("status, COUNT(*) as count")
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))
             ->groupBy('status')
             ->pluck('count', 'status')
             ->toArray();

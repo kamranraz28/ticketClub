@@ -46,8 +46,12 @@ class CustomerService
         return $this->customerRepository->findDuplicates($customer);
     }
 
-    public function getStats(): array
+    public function getStats(?array $accessibleEventIds = null): array
     {
-        return ['total' => \App\Models\Customer::count()];
+        return [
+            'total' => \App\Models\Customer::query()
+                ->when($accessibleEventIds !== null, fn ($q) => $q->whereHas('tickets', fn ($t) => $t->whereIn('event_id', $accessibleEventIds)))
+                ->count(),
+        ];
     }
 }

@@ -64,15 +64,105 @@ class User extends Authenticatable
         return $this->belongsToMany(Event::class, 'event_scanner')->withTimestamps();
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->role?->name === 'super-admin';
+    }
+
+    /**
+     * The non-super-admin role that can own and manage events.
+     * Internally the role is still named "admin" for backwards compatibility.
+     */
+    public function isEventOwner(): bool
+    {
+        return in_array($this->role?->name, ['admin', 'event-owner'], true);
+    }
+
     public function isScanner(): bool
     {
         return $this->role?->name === 'checkin-staff';
     }
 
+    /**
+     * Every event this user may see and manage: events they own plus events
+     * explicitly assigned to them by a super admin.
+     *
+     * @return array<int, int>
+     */
+    public function accessibleEventIds(): array
+    {
+        if ($this->isSuperAdmin()) {
+            return Event::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
+        $owned = Event::query()
+            ->where('created_by', $this->id)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id);
+
+        $assigned = $this->assignedEvents()
+            ->pluck('events.id')
+            ->map(fn ($id) => (int) $id);
+
+        return $owned->merge($assigned)->unique()->values()->all();
+    }
+
+    public function accessibleEventsQuery()
+    {
+        $query = Event::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        return $query->whereIn('id', $this->accessibleEventIds());
+    }
+
+    public function canManageEvent(Event|int $event): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (! $this->isEventOwner()) {
+            return false;
+        }
+
+        $eventId = $event instanceof Event ? $event->id : $event;
+
+        return in_array((int) $eventId, $this->accessibleEventIds(), true);
+    }
+
+    /**
+     * Only super admins and event owners can create events. A user who has
+     * been assigned to an event by a super admin is an event manager and
+     * cannot create more; an unassigned organizer owns the events they create.
+     */
+    public function canCreateEvent(): bool
+    {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if (! $this->isEventOwner()) {
+            return false;
+        }
+
+        if ($this->events()->exists()) {
+            return true;
+        }
+
+        return ! $this->assignedEvents()->exists();
+    }
+
     public function canScanEvent(int $eventId): bool
     {
-        if ($this->isAdmin()) {
+        if ($this->isSuperAdmin()) {
             return true;
+        }
+
+        if ($this->isEventOwner()) {
+            return $this->canManageEvent($eventId);
         }
 
         return $this->assignedEvents()->whereKey($eventId)->exists();
@@ -127,6 +217,6 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role?->name === 'super-admin' || $this->role?->name === 'admin';
+        return $this->isSuperAdmin() || $this->isEventOwner();
     }
 }

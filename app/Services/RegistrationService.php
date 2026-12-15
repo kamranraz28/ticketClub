@@ -298,9 +298,9 @@ class RegistrationService
             ->get();
     }
 
-    public function getStats(): array
+    public function getStats(?array $eventIds = null): array
     {
-        $statusCounts = $this->registrationRepository->countByStatus();
+        $statusCounts = $this->registrationRepository->countByStatus($eventIds);
 
         return [
             'by_status' => $statusCounts,
@@ -309,7 +309,10 @@ class RegistrationService
             'pending_approval' => $statusCounts['pending_approval'] ?? 0,
             'cancelled' => $statusCounts['cancelled'] ?? 0,
             'rejected' => $statusCounts['rejected'] ?? 0,
-            'today' => Ticket::whereDate('created_at', today())->count(),
+            'today' => Ticket::query()
+                ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))
+                ->whereDate('created_at', today())
+                ->count(),
         ];
     }
 

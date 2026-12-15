@@ -23,6 +23,8 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
             'role_id' => ['required', 'exists:roles,id'],
             'is_active' => ['boolean'],
+            'event_ids' => ['nullable', 'array'],
+            'event_ids.*' => ['integer', 'exists:events,id'],
         ];
     }
 

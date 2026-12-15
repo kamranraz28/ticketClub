@@ -96,6 +96,10 @@ class EventRepository implements EventRepositoryInterface
 
     private function applyCriteria($query, array $criteria)
     {
+        if (!empty($criteria['accessible_to'])) {
+            $query->accessibleTo($criteria['accessible_to']);
+        }
+
         if (!empty($criteria['search'])) {
             $query->search($criteria['search']);
         }

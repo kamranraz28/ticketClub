@@ -20,14 +20,21 @@ class CheckInController extends Controller
 
     public function scanner(Request $request)
     {
-        $events = $this->checkInService->getEventsForDropdown($request->user());
-        $stats = $this->checkInService->getDailyStats();
+        $user = $request->user();
+        $events = $this->checkInService->getEventsForDropdown($user);
+        $eventIds = $user->isSuperAdmin() ? null : $events->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $stats = $this->checkInService->getDailyStats($eventIds);
         $pendingSync = $this->checkInService->getPendingSyncCount();
 
-        // One event is running, so it is resolved rather than offered as a
-        // choice; ?event_id= still wins for anyone arriving with a deep link.
-        $activeEventId = $request->integer('event_id')
-            ?: $this->checkInService->resolvePrimaryEventId($request->user());
+        $requestedEventId = $request->integer('event_id') ?: null;
+        if ($requestedEventId) {
+            if (! $events->contains(fn ($e) => (int) $e->id === $requestedEventId)) {
+                abort(403);
+            }
+            $activeEventId = $requestedEventId;
+        } else {
+            $activeEventId = $this->checkInService->resolvePrimaryEventId($user);
+        }
 
         $attendance = null;
 
@@ -109,11 +116,15 @@ class CheckInController extends Controller
         ])->latest('scanned_at');
 
         if (!empty($filters['event_id'])) {
+            if (! $request->user()->canScanEvent((int) $filters['event_id'])) {
+                abort(403);
+            }
             $query->where('event_id', $filters['event_id']);
         }
 
-        if (!$request->user()->isAdmin()) {
-            $query->whereIn('event_id', $request->user()->assignedEvents()->pluck('events.id'));
+        $accessibleEventIds = $request->user()->isSuperAdmin() ? null : $request->user()->accessibleEventIds();
+        if ($accessibleEventIds !== null) {
+            $query->whereIn('event_id', $accessibleEventIds);
         }
         if (!empty($filters['customer_id'])) {
             $query->where('customer_id', $filters['customer_id']);
@@ -177,7 +188,7 @@ class CheckInController extends Controller
             });
 
         $events = $this->checkInService->getEventsForDropdown($request->user());
-        $stats = $this->checkInService->getDailyStats();
+        $stats = $this->checkInService->getDailyStats($accessibleEventIds);
 
         if ($request->wantsJson()) {
             return response()->json($checkIns);
@@ -206,9 +217,12 @@ class CheckInController extends Controller
         ]);
     }
 
-    public function stats()
+    public function stats(Request $request)
     {
-        return response()->json($this->checkInService->getDailyStats());
+        $user = $request->user();
+        $eventIds = $user->isSuperAdmin() ? null : $user->accessibleEventIds();
+
+        return response()->json($this->checkInService->getDailyStats($eventIds));
     }
 
     public function toggleBeep(Request $request)

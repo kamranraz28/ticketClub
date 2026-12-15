@@ -17,11 +17,34 @@ class ReportController extends Controller
         $this->reportService = $reportService;
     }
 
-    public function index()
+    private function scopedFilters(Request $request, array $filters): array
     {
-        $events = $this->reportService->getEventsForDropdown();
-        $analytics = $this->reportService->dashboardAnalytics();
-        $reports = Report::with('generator:id,name')->latest()->take(20)->get()->map(function ($r) {
+        $user = $request->user();
+        abort_unless($user->isAdmin(), 403);
+
+        if (! empty($filters['event_id']) && ! $user->canManageEvent((int) $filters['event_id'])) {
+            abort(403);
+        }
+
+        if (! $user->isSuperAdmin()) {
+            $filters['event_ids'] = $user->accessibleEventIds();
+        }
+
+        return $filters;
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $events = $this->reportService->getEventsForDropdown($user);
+        $analytics = $this->reportService->dashboardAnalytics($this->scopedFilters($request, []));
+
+        $reportsQuery = Report::with('generator:id,name')->latest()->take(20);
+        if (! $user->isSuperAdmin()) {
+            $reportsQuery->where('generated_by', $user->id);
+        }
+
+        $reports = $reportsQuery->get()->map(function ($r) {
             return [
                 'id' => $r->id,
                 'uuid' => $r->uuid,
@@ -44,46 +67,58 @@ class ReportController extends Controller
 
     public function registration(Request $request)
     {
-        $filters = $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to']);
+        $filters = $this->scopedFilters(
+            $request,
+            $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to'])
+        );
         $data = $this->reportService->registrationReport($filters);
-        $events = $this->reportService->getEventsForDropdown();
+        $events = $this->reportService->getEventsForDropdown($request->user());
 
         return Inertia::render('Reports/Registration', [
             'report' => $data,
-            'filters' => $filters,
+            'filters' => collect($filters)->except('event_ids')->all(),
             'events' => $events,
         ]);
     }
 
     public function attendance(Request $request)
     {
-        $filters = $request->only(['event_id', 'is_valid', 'scan_method', 'date_from', 'date_to']);
+        $filters = $this->scopedFilters(
+            $request,
+            $request->only(['event_id', 'is_valid', 'scan_method', 'date_from', 'date_to'])
+        );
         $data = $this->reportService->attendanceReport($filters);
-        $events = $this->reportService->getEventsForDropdown();
+        $events = $this->reportService->getEventsForDropdown($request->user());
 
         return Inertia::render('Reports/Attendance', [
             'report' => $data,
-            'filters' => $filters,
+            'filters' => collect($filters)->except('event_ids')->all(),
             'events' => $events,
         ]);
     }
 
     public function scanner(Request $request)
     {
-        $filters = $request->only(['event_id', 'scanner_id', 'date_from', 'date_to']);
+        $filters = $this->scopedFilters(
+            $request,
+            $request->only(['event_id', 'scanner_id', 'date_from', 'date_to'])
+        );
         $data = $this->reportService->scannerReport($filters);
-        $events = $this->reportService->getEventsForDropdown();
+        $events = $this->reportService->getEventsForDropdown($request->user());
 
         return Inertia::render('Reports/Scanner', [
             'report' => $data,
-            'filters' => $filters,
+            'filters' => collect($filters)->except('event_ids')->all(),
             'events' => $events,
         ]);
     }
 
     public function exportCsv(Request $request, string $type)
     {
-        $filters = $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to', 'is_valid', 'scan_method', 'reviewer_id', 'scanner_id']);
+        $filters = $this->scopedFilters(
+            $request,
+            $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to', 'is_valid', 'scan_method', 'reviewer_id', 'scanner_id'])
+        );
 
         switch ($type) {
             case 'registration':
@@ -109,7 +144,10 @@ class ReportController extends Controller
 
     public function exportPdf(Request $request, string $type)
     {
-        $filters = $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to', 'is_valid', 'scan_method', 'reviewer_id', 'scanner_id']);
+        $filters = $this->scopedFilters(
+            $request,
+            $request->only(['event_id', 'status', 'ticket_type', 'date_from', 'date_to', 'is_valid', 'scan_method', 'reviewer_id', 'scanner_id'])
+        );
 
         switch ($type) {
             case 'registration':
@@ -142,10 +180,12 @@ class ReportController extends Controller
             'name' => 'nullable|string|max:255',
         ]);
 
+        $filters = $this->scopedFilters($request, $validated['filters'] ?? []);
+
         $report = Report::create([
             'name' => $validated['name'] ?: $this->reportService->getReportTypeLabel($validated['type']),
             'type' => $validated['type'],
-            'parameters' => $validated['filters'] ?? [],
+            'parameters' => $filters,
             'file_type' => $validated['file_type'],
             'status' => 'pending',
             'generated_by' => auth()->id(),
@@ -158,6 +198,12 @@ class ReportController extends Controller
 
     public function download(Report $report)
     {
+        $user = request()->user();
+        abort_unless($user->isAdmin(), 403);
+        if (! $user->isSuperAdmin() && (int) $report->generated_by !== (int) $user->id) {
+            abort(403);
+        }
+
         if (!$report->isReady()) {
             return redirect()->back()->with('error', 'Report is not ready yet.');
         }
@@ -167,7 +213,7 @@ class ReportController extends Controller
 
     public function analytics(Request $request)
     {
-        $filters = $request->only(['days']);
+        $filters = $this->scopedFilters($request, $request->only(['days']));
         $data = $this->reportService->dashboardAnalytics($filters);
 
         return response()->json($data);

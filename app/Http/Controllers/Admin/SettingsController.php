@@ -19,6 +19,8 @@ class SettingsController extends Controller
 
     public function index()
     {
+        $this->authorize('view-settings');
+
         $definitions = $this->settingsService->getGroupDefinitions();
         $settings = [];
 

@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import AppLayout from '@/Layouts/AppLayout';
@@ -8,6 +8,7 @@ import StatCard from '@/Components/UI/StatCard';
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '”';
 
 export default function Index({ customers, filters, stats, nationalities }) {
+  const isSuperAdmin = usePage().props.auth?.user?.is_super_admin;
   const [search, setSearch] = useState(filters.search || '');
 
   const natName = (code) => nationalities?.find((n) => n.code === code)?.name || code || '”';
@@ -29,15 +30,17 @@ export default function Index({ customers, filters, stats, nationalities }) {
               Manage registered customers
             </p>
           </div>
-          <Link
-            href={appUrl("/customers/create")}
-            className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Add Customer
-          </Link>
+          {isSuperAdmin && (
+            <Link
+              href={appUrl("/customers/create")}
+              className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Customer
+            </Link>
+          )}
         </motion.div>
 
         {stats && (
@@ -171,7 +174,7 @@ export default function Index({ customers, filters, stats, nationalities }) {
                         <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mb-6">
                           {search ? 'Try a different search term' : 'Get started by adding your first customer'}
                         </p>
-                        {!search && (
+                        {!search && isSuperAdmin && (
                           <Link
                             href={appUrl("/customers/create")}
                             className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"

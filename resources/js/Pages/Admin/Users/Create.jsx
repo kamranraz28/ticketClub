@@ -7,7 +7,7 @@ import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 
-export default function Create({ roles }) {
+export default function Create({ roles, events = [] }) {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
@@ -16,7 +16,16 @@ export default function Create({ roles }) {
         password_confirmation: '',
         role_id: '',
         is_active: true,
+        event_ids: [],
     });
+
+    const toggleEvent = (id) => {
+        const numeric = Number(id);
+        const current = data.event_ids ?? [];
+        setData('event_ids', current.some((v) => Number(v) === numeric)
+            ? current.filter((v) => Number(v) !== numeric)
+            : [...current, numeric]);
+    };
 
     const submit = (e) => {
         e.preventDefault();
@@ -101,6 +110,28 @@ export default function Create({ roles }) {
                                     Active
                                 </span>
                             </label>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                            <InputLabel value="Assign events (optional)" />
+                            <p className="text-xs text-neutral-500 dark:text-dark-text-secondary mb-2">
+                                Tick events this user should manage. Leave empty so an event owner/organizer can create and set up their own event.
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {events.length === 0 && (
+                                    <p className="text-xs text-neutral-500">No events exist yet — leave empty to let this organizer create their first event.</p>
+                                )}
+                                {events.map((event) => {
+                                    const checked = (data.event_ids ?? []).some((id) => Number(id) === Number(event.id));
+                                    return (
+                                        <label key={event.id} className={`flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-all ${checked ? 'border-primary-500/40 bg-primary-500/[0.07]' : 'border-neutral-200 dark:border-white/[0.07] hover:border-neutral-300 dark:hover:border-white/15'}`}>
+                                            <input type="checkbox" checked={checked} onChange={() => toggleEvent(event.id)} className="w-4 h-4 rounded" />
+                                            <span className="min-w-0 text-sm font-medium text-neutral-700 dark:text-dark-text truncate">{event.title}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <InputError message={errors.event_ids} />
                         </div>
                     </div>
 

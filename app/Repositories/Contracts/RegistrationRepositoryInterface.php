@@ -18,7 +18,7 @@ interface RegistrationRepositoryInterface
     public function findByEvent(int $eventId): Collection;
     public function findByCustomer(int $customerId): Collection;
     public function findPendingApproval(int $limit = 20): Collection;
-    public function countByStatus(): array;
+    public function countByStatus(?array $eventIds = null): array;
     public function countByEvent(int $eventId): array;
     public function getDailyStats(int $days = 30): Collection;
 }

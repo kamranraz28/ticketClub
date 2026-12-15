@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 
 const actions = [
@@ -19,9 +19,12 @@ const actions = [
 ];
 
 export default function QuickActions() {
+    const { auth } = usePage().props;
+    const visibleActions = actions.filter((action) => action.label !== 'Create Event' || auth.user?.can_create_events);
+
     return (
         <div className="grid grid-cols-2 gap-3">
-            {actions.map((action, i) => (
+            {visibleActions.map((action, i) => (
                 <motion.div
                     key={action.label}
                     initial={{ opacity: 0, scale: 0.9 }}

@@ -77,6 +77,10 @@ class CustomerRepository implements CustomerRepositoryInterface
 
     private function applyCriteria($query, array $criteria)
     {
+        if (array_key_exists('accessible_event_ids', $criteria) && $criteria['accessible_event_ids'] !== null) {
+            $query->whereHas('tickets', fn ($q) => $q->whereIn('event_id', $criteria['accessible_event_ids']));
+        }
+
         if (!empty($criteria['search'])) {
             $query->search($criteria['search']);
         }

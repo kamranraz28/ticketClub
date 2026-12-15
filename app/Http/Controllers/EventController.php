@@ -27,18 +27,27 @@ class EventController extends Controller
 
     public function index(Request $request): Response
     {
+        $this->authorize('viewAny', Event::class);
+
+        $user = $request->user();
         $filters = $request->only(['search', 'status', 'event_type', 'date_from', 'date_to']);
 
-        $events = $this->eventService->paginate($filters, $request->integer('per_page', 15));
+        $events = $this->eventService->paginate(
+            [...$filters, 'accessible_to' => $user],
+            $request->integer('per_page', 15)
+        );
+
+        $scoped = Event::query()->accessibleTo($user);
 
         return Inertia::render('Events/Index', [
             'events' => $events,
             'filters' => $filters,
+            'canCreate' => $user->canCreateEvent(),
             'stats' => [
-                'total' => Event::count(),
-                'published' => Event::where('status', 'published')->count(),
-                'draft' => Event::where('status', 'draft')->count(),
-                'upcoming' => Event::upcoming()->count(),
+                'total' => (clone $scoped)->count(),
+                'published' => (clone $scoped)->where('status', 'published')->count(),
+                'draft' => (clone $scoped)->where('status', 'draft')->count(),
+                'upcoming' => (clone $scoped)->upcoming()->count(),
             ],
         ]);
     }

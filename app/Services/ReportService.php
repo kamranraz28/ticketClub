@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Ticket;
 use App\Models\TicketAction;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -20,6 +21,9 @@ class ReportService
 
         if (!empty($filters['event_id'])) {
             $query->where('event_id', (int) $filters['event_id']);
+        }
+        if (array_key_exists('event_ids', $filters) && $filters['event_ids'] !== null) {
+            $query->whereIn('event_id', $filters['event_ids']);
         }
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
@@ -111,6 +115,9 @@ class ReportService
         if (!empty($filters['event_id'])) {
             $query->where('event_id', (int) $filters['event_id']);
         }
+        if (array_key_exists('event_ids', $filters) && $filters['event_ids'] !== null) {
+            $query->whereIn('event_id', $filters['event_ids']);
+        }
         if (!empty($filters['is_valid'])) {
             $query->where('is_valid', filter_var($filters['is_valid'], FILTER_VALIDATE_BOOLEAN));
         }
@@ -198,6 +205,9 @@ class ReportService
         if (!empty($filters['event_id'])) {
             $scannerQuery->where('event_id', (int) $filters['event_id']);
         }
+        if (array_key_exists('event_ids', $filters) && $filters['event_ids'] !== null) {
+            $scannerQuery->whereIn('event_id', $filters['event_ids']);
+        }
         if (!empty($filters['date_from'])) {
             $scannerQuery->where('scanned_at', '>=', Carbon::parse($filters['date_from'])->startOfDay());
         }
@@ -271,8 +281,10 @@ class ReportService
         $now = now();
         $daysBack = (int) ($filters['days'] ?? 30);
         $startDate = $now->copy()->subDays($daysBack);
+        $eventIds = $filters['event_ids'] ?? null;
 
         $registrationTrend = Ticket::where('created_at', '>=', $startDate)
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count, SUM(price) as revenue')
             ->groupBy('date')
             ->orderBy('date')
@@ -282,6 +294,7 @@ class ReportService
             });
 
         $attendanceTrend = CheckIn::where('scanned_at', '>=', $startDate)
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))
             ->selectRaw('DATE(scanned_at) as date, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')
@@ -291,6 +304,7 @@ class ReportService
             });
 
         $revenueByType = Ticket::whereIn('status', ['confirmed', 'redeemed'])
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))
             ->selectRaw('ticket_type, COUNT(*) as count, SUM(price) as revenue')
             ->groupBy('ticket_type')
             ->get()
@@ -299,6 +313,7 @@ class ReportService
             });
 
         $topEvents = Event::published()
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('id', $eventIds))
             ->withCount(['tickets as confirmed_tickets' => fn ($q) => $q->where('status', 'confirmed')])
             ->withCount(['tickets as redeemed_tickets' => fn ($q) => $q->where('status', 'redeemed')])
             ->orderByDesc('confirmed_tickets')
@@ -315,11 +330,15 @@ class ReportService
             });
 
         $todayStats = [
-            'registrations_today' => Ticket::whereDate('created_at', $now)->count(),
-            'checkins_today' => CheckIn::whereDate('scanned_at', $now)->count(),
+            'registrations_today' => Ticket::whereDate('created_at', $now)
+                ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))->count(),
+            'checkins_today' => CheckIn::whereDate('scanned_at', $now)
+                ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))->count(),
             'revenue_today' => Ticket::whereIn('status', ['confirmed', 'redeemed'])
-                ->whereDate('created_at', $now)->sum('price'),
-            'upcoming_events' => Event::published()->upcoming()->count(),
+                ->whereDate('created_at', $now)
+                ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds))->sum('price'),
+            'upcoming_events' => Event::published()->upcoming()
+                ->when($eventIds !== null, fn ($q) => $q->whereIn('id', $eventIds))->count(),
         ];
 
         return [
@@ -428,9 +447,12 @@ class ReportService
         return $this->toPdf($data, 'scanner');
     }
 
-    public function getEventsForDropdown(): Collection
+    public function getEventsForDropdown(?User $user = null): Collection
     {
-        return Event::published()->orderBy('start_date')->get(['id', 'uuid', 'title', 'start_date', 'venue_name']);
+        return Event::published()
+            ->when($user && ! $user->isSuperAdmin(), fn ($q) => $q->whereIn('id', $user->accessibleEventIds()))
+            ->orderBy('start_date')
+            ->get(['id', 'uuid', 'title', 'start_date', 'venue_name']);
     }
 
     public function getReportTypeLabel(string $type): string

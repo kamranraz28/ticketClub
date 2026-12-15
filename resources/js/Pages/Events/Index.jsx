@@ -6,7 +6,7 @@ import Pagination from '@/Components/UI/Pagination';
 import EventCard from '@/Components/Events/EventCard';
 import StatCard from '@/Components/UI/StatCard';
 
-export default function Index({ events, filters, stats }) {
+export default function Index({ events, filters, stats, canCreate = false }) {
   const { errors } = usePage().props;
   const [search, setSearch] = useState(filters.search || '');
   const [statusFilter, setStatusFilter] = useState(filters.status || '');
@@ -33,15 +33,21 @@ export default function Index({ events, filters, stats }) {
               Manage and monitor all your events
             </p>
           </div>
-          <Link
-            href={appUrl("/events/create")}
-            className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Create Event
-          </Link>
+          {canCreate ? (
+            <Link
+              href={appUrl("/events/create")}
+              className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Create Event
+            </Link>
+          ) : (
+            <span className="text-xs text-neutral-500 dark:text-dark-text-secondary">
+              Your account is assigned to events by the super admin.
+            </span>
+          )}
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -135,7 +141,7 @@ export default function Index({ events, filters, stats }) {
               <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mb-6">
                 {search ? 'Try a different search term' : 'Get started by creating your first event'}
               </p>
-              {!search && (
+              {!search && canCreate && (
                 <Link
                   href={appUrl("/events/create")}
                   className="inline-flex items-center gap-2 btn-primary h-10 px-5 text-sm"

@@ -2,21 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Campaign;
 use App\Models\CheckIn;
 use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Ticket;
-use Carbon\Carbon;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    private User $user;
+    private bool $superAdmin;
+    private array $eventIds = [];
+
     public function __invoke(): Response|RedirectResponse
     {
-        $role = auth()->user()?->role?->name;
+        $this->user = auth()->user();
+        $role = $this->user?->role?->name;
 
         if ($role === 'customer') {
             return redirect('/');
@@ -25,13 +30,19 @@ class DashboardController extends Controller
         if ($role === 'checkin-staff') {
             return redirect('/check-in');
         }
+
+        $this->superAdmin = (bool) $this->user?->isSuperAdmin();
+        $this->eventIds = $this->superAdmin ? [] : $this->user->accessibleEventIds();
+
         $now = now();
 
-        $eventsThisMonth = Event::whereMonth('start_date', $now->month)
+        $eventsThisMonth = $this->events()
+            ->whereMonth('start_date', $now->month)
             ->whereYear('start_date', $now->year)
             ->count();
 
-        $eventsLastMonth = Event::whereMonth('start_date', $now->copy()->subMonth()->month)
+        $eventsLastMonth = $this->events()
+            ->whereMonth('start_date', $now->copy()->subMonth()->month)
             ->whereYear('start_date', $now->copy()->subMonth()->year)
             ->count();
 
@@ -39,11 +50,13 @@ class DashboardController extends Controller
             ? round((($eventsThisMonth - $eventsLastMonth) / $eventsLastMonth) * 100, 1)
             : 100;
 
-        $ticketsSoldThisMonth = Ticket::where('status', 'confirmed')
+        $ticketsSoldThisMonth = $this->tickets()
+            ->where('status', 'confirmed')
             ->whereMonth('created_at', $now->month)
             ->count();
 
-        $ticketsSoldLastMonth = Ticket::where('status', 'confirmed')
+        $ticketsSoldLastMonth = $this->tickets()
+            ->where('status', 'confirmed')
             ->whereMonth('created_at', $now->copy()->subMonth()->month)
             ->count();
 
@@ -51,19 +64,18 @@ class DashboardController extends Controller
             ? round((($ticketsSoldThisMonth - $ticketsSoldLastMonth) / $ticketsSoldLastMonth) * 100, 1)
             : 100;
 
-        $checkinsToday = CheckIn::whereDate('scanned_at', $today = $now->toDateString())->count();
-        $checkinsYesterday = CheckIn::whereDate('scanned_at', $now->copy()->subDay()->toDateString())->count();
+        $checkinsToday = $this->checkIns()->whereDate('scanned_at', $today = $now->toDateString())->count();
+        $checkinsYesterday = $this->checkIns()->whereDate('scanned_at', $now->copy()->subDay()->toDateString())->count();
         $checkinChange = $checkinsYesterday > 0
             ? round((($checkinsToday - $checkinsYesterday) / $checkinsYesterday) * 100, 1)
             : ($checkinsToday > 0 ? 100 : 0);
 
-        $totalCapacity = Event::published()->sum('max_capacity');
-        $totalTickets = Ticket::whereIn('status', ['confirmed', 'redeemed'])->count();
+        $totalCapacity = $this->events()->where('status', 'published')->sum('max_capacity');
+        $totalTickets = $this->tickets()->whereIn('status', ['confirmed', 'redeemed'])->count();
         $capacityPercent = $totalCapacity > 0 ? round(($totalTickets / $totalCapacity) * 100, 1) : 0;
 
-        // What attendees actually paid: confirmed and already-redeemed
-        // tickets only. Reserved checkouts are not money in the bank yet.
-        $paidSummary = Ticket::whereIn('status', ['confirmed', 'redeemed'])
+        $paidSummary = $this->tickets()
+            ->whereIn('status', ['confirmed', 'redeemed'])
             ->selectRaw('COUNT(*) as paid_count, COALESCE(SUM(price), 0) as paid_total')
             ->first();
 
@@ -75,12 +87,12 @@ class DashboardController extends Controller
                     'currency' => 'BDT',
                 ],
                 'activeEvents' => [
-                    'value' => Event::published()->upcoming()->count(),
+                    'value' => $this->events()->where('status', 'published')->upcoming()->count(),
                     'change' => $eventChange,
                     'direction' => $eventChange >= 0 ? 'up' : 'down',
                 ],
                 'ticketsSold' => [
-                    'value' => Ticket::confirmed()->count(),
+                    'value' => $this->tickets()->where('status', 'confirmed')->count(),
                     'change' => $ticketChange,
                     'direction' => $ticketChange >= 0 ? 'up' : 'down',
                 ],
@@ -104,7 +116,8 @@ class DashboardController extends Controller
             ],
             'recentActivity' => $this->getRecentActivity(),
             'categorySeats' => $this->getCategorySeats(),
-            'upcomingEvents' => Event::published()
+            'upcomingEvents' => $this->events()
+                ->where('status', 'published')
                 ->upcoming()
                 ->withCount(['tickets as confirmed_count' => fn ($q) => $q->where('status', 'confirmed')])
                 ->withCount(['tickets as total_count'])
@@ -131,17 +144,49 @@ class DashboardController extends Controller
         ]);
     }
 
+    private function events(): Builder
+    {
+        $query = Event::query();
+
+        if (! $this->superAdmin) {
+            $query->whereIn('id', $this->eventIds);
+        }
+
+        return $query;
+    }
+
+    private function tickets(): Builder
+    {
+        $query = Ticket::query();
+
+        if (! $this->superAdmin) {
+            $query->whereIn('event_id', $this->eventIds);
+        }
+
+        return $query;
+    }
+
+    private function checkIns(): Builder
+    {
+        $query = CheckIn::query();
+
+        if (! $this->superAdmin) {
+            $query->whereIn('event_id', $this->eventIds);
+        }
+
+        return $query;
+    }
+
     private function getCategorySeats(): array
     {
-        // The nearest upcoming published event is the one an admin is most
-        // likely watching. Fall back to the latest published event so the
-        // card still has context after the last event ends.
-        $event = Event::published()
+        $event = $this->events()
+            ->where('status', 'published')
             ->upcoming()
             ->with(['categoryPrices.category'])
             ->orderBy('start_date')
             ->first()
-            ?? Event::published()
+            ?? $this->events()
+                ->where('status', 'published')
                 ->with(['categoryPrices.category'])
                 ->latest('start_date')
                 ->first();
@@ -196,9 +241,15 @@ class DashboardController extends Controller
         $data = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $date = now()->subDays($i);
+
+            $query = Customer::whereDate('created_at', $date);
+            if (! $this->superAdmin) {
+                $query->whereHas('tickets', fn ($q) => $q->whereIn('event_id', $this->eventIds));
+            }
+
             $data[] = [
                 'date' => $date->format('M d'),
-                'registrations' => Customer::whereDate('created_at', $date)->count(),
+                'registrations' => $query->count(),
             ];
         }
         return $data;
@@ -206,7 +257,8 @@ class DashboardController extends Controller
 
     private function getTicketSalesByType(): array
     {
-        return Ticket::confirmed()
+        return $this->tickets()
+            ->where('status', 'confirmed')
             ->selectRaw('ticket_type, COUNT(*) as total, SUM(price) as revenue')
             ->groupBy('ticket_type')
             ->get()
@@ -225,7 +277,7 @@ class DashboardController extends Controller
             $date = now()->subDays($i);
             $data[] = [
                 'day' => $date->format('D'),
-                'checkins' => CheckIn::whereDate('scanned_at', $date)->count(),
+                'checkins' => $this->checkIns()->whereDate('scanned_at', $date)->count(),
             ];
         }
         return $data;
@@ -233,7 +285,8 @@ class DashboardController extends Controller
 
     private function getEventCapacity(): array
     {
-        return Event::published()
+        return $this->events()
+            ->where('status', 'published')
             ->upcoming()
             ->take(5)
             ->get()
@@ -247,9 +300,8 @@ class DashboardController extends Controller
 
     private function getRecentActivity(): array
     {
-        $activities = collect();
-
-        $recentTickets = Ticket::with('customer')
+        $recentTickets = $this->tickets()
+            ->with('customer')
             ->latest()
             ->take(3)
             ->get()
@@ -262,7 +314,8 @@ class DashboardController extends Controller
                 'icon' => 'ticket',
             ]);
 
-        $recentCheckins = CheckIn::with('customer')
+        $recentCheckins = $this->checkIns()
+            ->with('customer')
             ->latest()
             ->take(3)
             ->get()

@@ -23,6 +23,10 @@ class VoucherService
             $query->where('event_id', (int) $filters['event_id']);
         }
 
+        if (array_key_exists('event_ids', $filters) && $filters['event_ids'] !== null) {
+            $query->whereIn('event_id', $filters['event_ids']);
+        }
+
         if (!empty($filters['status'])) {
             match ($filters['status']) {
                 'active' => $query->where('is_active', true)->whereColumn('used_count', '<', 'max_uses'),
@@ -168,16 +172,18 @@ class VoucherService
         }
     }
 
-    public function getStats(?int $eventId = null): array
+    public function getStats(?int $eventId = null, ?array $eventIds = null): array
     {
-        $query = Voucher::query()->when($eventId, fn ($q) => $q->where('event_id', $eventId));
+        $query = fn () => Voucher::query()
+            ->when($eventId, fn ($q) => $q->where('event_id', $eventId))
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds));
 
         return [
-            'total' => (clone $query)->count(),
-            'active' => (clone $query)->where('is_active', true)->whereColumn('used_count', '<', 'max_uses')->count(),
-            'inactive' => (clone $query)->where('is_active', false)->count(),
-            'used_up' => (clone $query)->whereColumn('used_count', '>=', 'max_uses')->count(),
-            'redemptions' => (int) (clone $query)->sum('used_count'),
+            'total' => $query()->count(),
+            'active' => $query()->where('is_active', true)->whereColumn('used_count', '<', 'max_uses')->count(),
+            'inactive' => $query()->where('is_active', false)->count(),
+            'used_up' => $query()->whereColumn('used_count', '>=', 'max_uses')->count(),
+            'redemptions' => (int) $query()->sum('used_count'),
         ];
     }
 

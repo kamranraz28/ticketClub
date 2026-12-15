@@ -59,6 +59,22 @@ export default function Show({ user }) {
                                 {user.created_at}
                             </p>
                         </div>
+                        <div className="min-w-0 sm:col-span-2">
+                            <p className="text-xs font-medium tracking-wide uppercase text-neutral-400">Assigned Events</p>
+                            {user.assigned_events?.length > 0 ? (
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                    {user.assigned_events.map((event) => (
+                                        <span key={event.id} className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-500/10 text-primary-500 border border-primary-500/20">
+                                            {event.title}
+                                        </span>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">
+                                    No events assigned — event owner can create and set up their own event.
+                                </p>
+                            )}
+                        </div>
                     </div>
                 </div>
 

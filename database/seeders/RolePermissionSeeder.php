@@ -12,7 +12,7 @@ class RolePermissionSeeder extends Seeder
     {
         $roles = [
             ['name' => 'super-admin', 'display_name' => 'Super Admin', 'description' => 'Full system access', 'is_system' => true],
-            ['name' => 'admin', 'display_name' => 'Admin', 'description' => 'Administrative access', 'is_system' => true],
+            ['name' => 'admin', 'display_name' => 'Event Owner / Organizer', 'description' => 'Manage owned or assigned events', 'is_system' => true],
             ['name' => 'checkin-staff', 'display_name' => 'Scanner', 'description' => 'Scan and verify tickets at venue', 'is_system' => false],
             ['name' => 'customer', 'display_name' => 'Guest / Consumer', 'description' => 'Browse events, book tickets and get their ticket', 'is_system' => true],
         ];
@@ -32,7 +32,7 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($roles as $roleData) {
-            Role::firstOrCreate(
+            Role::updateOrCreate(
                 ['name' => $roleData['name']],
                 $roleData
             );

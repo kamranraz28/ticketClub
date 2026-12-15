@@ -77,6 +77,9 @@ class RegistrationExportService
         if (!empty($filters['event_id'])) {
             $query->where('event_id', (int) $filters['event_id']);
         }
+        if (array_key_exists('event_ids', $filters) && $filters['event_ids'] !== null) {
+            $query->whereIn('event_id', $filters['event_ids']);
+        }
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }

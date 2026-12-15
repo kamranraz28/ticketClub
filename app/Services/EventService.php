@@ -226,6 +226,7 @@ class EventService
             unset($data['uuid'], $data['slug'], $data['banner_image'], $data['status'], $data['id']);
             $data['title'] = $event->title . ' (Copy)';
             $data['status'] = 'draft';
+            $data['created_by'] = auth()->id();
 
             $copy = $this->eventRepository->create($data);
 

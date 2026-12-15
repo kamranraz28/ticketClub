@@ -8,7 +8,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 
-export default function Edit({ user, roles }) {
+export default function Edit({ user, roles, events = [] }) {
     const { auth } = usePage().props;
     const canDelete = auth.user?.permissions?.includes('users.delete') && auth.user?.id !== user.id;
 
@@ -20,7 +20,16 @@ export default function Edit({ user, roles }) {
         password_confirmation: '',
         role_id: user.role_id,
         is_active: user.is_active,
+        event_ids: (user.assigned_events || []).map((event) => event.id),
     });
+
+    const toggleEvent = (id) => {
+        const numeric = Number(id);
+        const current = data.event_ids ?? [];
+        setData('event_ids', current.some((v) => Number(v) === numeric)
+            ? current.filter((v) => Number(v) !== numeric)
+            : [...current, numeric]);
+    };
 
     const { delete: destroy } = useForm({});
 
@@ -114,6 +123,25 @@ export default function Edit({ user, roles }) {
                                 />
                                 <span className="text-sm font-medium text-neutral-700 dark:text-dark-text-secondary">Active</span>
                             </label>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                            <InputLabel value="Assigned events" />
+                            <p className="text-xs text-neutral-500 dark:text-dark-text-secondary mb-2">
+                                Tick events this user manages. If none are assigned and the user is an event owner/organizer, they can create and set up their own event.
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {events.map((event) => {
+                                    const checked = (data.event_ids ?? []).some((id) => Number(id) === Number(event.id));
+                                    return (
+                                        <label key={event.id} className={`flex items-center gap-2.5 rounded-xl border p-3 cursor-pointer transition-all ${checked ? 'border-primary-500/40 bg-primary-500/[0.07]' : 'border-neutral-200 dark:border-white/[0.07] hover:border-neutral-300 dark:hover:border-white/15'}`}>
+                                            <input type="checkbox" checked={checked} onChange={() => toggleEvent(event.id)} className="w-4 h-4 rounded" />
+                                            <span className="min-w-0 text-sm font-medium text-neutral-700 dark:text-dark-text truncate">{event.title}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <InputError message={errors.event_ids} />
                         </div>
                     </div>
 

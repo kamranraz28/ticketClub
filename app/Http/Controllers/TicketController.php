@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use App\Models\User;
 use App\Services\PdfTicketService;
 use App\Services\QrCodeService;
 use App\Services\TicketService;
@@ -25,12 +26,33 @@ class TicketController extends Controller
         $this->qrCodeService = $qrCodeService;
     }
 
+    private function ensureAccessible(Ticket $ticket): void
+    {
+        if (! request()->user()?->canManageEvent((int) $ticket->event_id)) {
+            abort(403);
+        }
+    }
+
     public function index(Request $request)
     {
+        $user = $request->user();
+        if (! $user->isAdmin()) {
+            abort(403);
+        }
+        $eventIds = $user->isSuperAdmin() ? null : $user->accessibleEventIds();
+
+        if ($request->filled('event_id') && ! $user->canManageEvent((int) $request->input('event_id'))) {
+            abort(403);
+        }
+
         $query = Ticket::with([
             'event:id,title,start_date,end_date,venue_name,event_type',
             'customer:id,first_name,last_name,email',
         ]);
+
+        if ($eventIds !== null) {
+            $query->whereIn('event_id', $eventIds);
+        }
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -89,8 +111,12 @@ class TicketController extends Controller
         return Inertia::render('Tickets/Index', [
             'tickets' => $tickets,
             'filters' => $request->only(['search', 'status', 'type', 'event_id', 'sort', 'dir']),
-            'events' => \App\Models\Event::select('id', 'title')->latest('start_date')->get(),
-            'stats' => $this->getStats($request->integer('event_id') ?: null),
+            'events' => \App\Models\Event::query()
+                ->when(! $user->isSuperAdmin(), fn ($q) => $q->whereIn('id', $eventIds ?? []))
+                ->select('id', 'title')
+                ->latest('start_date')
+                ->get(),
+            'stats' => $this->getStats($request->integer('event_id') ?: null, $user),
         ]);
     }
 
@@ -101,6 +127,8 @@ class TicketController extends Controller
         if (!$ticket) {
             abort(404, 'Ticket not found.');
         }
+
+        $this->ensureAccessible($ticket);
 
         $history = $this->ticketService->getHistory($ticket);
         $qrSvg = $this->qrCodeService->generate($ticket);
@@ -169,6 +197,7 @@ class TicketController extends Controller
     public function downloadPdf(string $uuid)
     {
         $ticket = Ticket::where('uuid', $uuid)->firstOrFail();
+        $this->ensureAccessible($ticket);
 
         return $this->ticketService->downloadPdf($ticket);
     }
@@ -179,6 +208,7 @@ class TicketController extends Controller
             'event',
             'customer',
         ])->where('uuid', $uuid)->firstOrFail();
+        $this->ensureAccessible($ticket);
 
         $qrSvg = $this->qrCodeService->generate($ticket);
 
@@ -213,6 +243,7 @@ class TicketController extends Controller
     public function sendEmail(string $uuid)
     {
         $ticket = Ticket::with(['event', 'customer'])->where('uuid', $uuid)->firstOrFail();
+        $this->ensureAccessible($ticket);
 
         try {
             $this->ticketService->sendEmail($ticket);
@@ -228,6 +259,7 @@ class TicketController extends Controller
     public function sendSms(string $uuid)
     {
         $ticket = Ticket::with(['event', 'customer'])->where('uuid', $uuid)->firstOrFail();
+        $this->ensureAccessible($ticket);
 
         try {
             $this->ticketService->sendSms($ticket);
@@ -243,6 +275,7 @@ class TicketController extends Controller
     public function history(string $uuid)
     {
         $ticket = Ticket::where('uuid', $uuid)->firstOrFail();
+        $this->ensureAccessible($ticket);
         $history = $this->ticketService->getHistory($ticket);
 
         return response()->json([
@@ -259,9 +292,13 @@ class TicketController extends Controller
         ]);
     }
 
-    private function getStats(?int $eventId = null): array
+    private function getStats(?int $eventId = null, ?User $user = null): array
     {
-        $base = fn () => Ticket::query()->when($eventId, fn ($q) => $q->where('event_id', $eventId));
+        $eventIds = $user && ! $user->isSuperAdmin() ? $user->accessibleEventIds() : null;
+
+        $base = fn () => Ticket::query()
+            ->when($eventId, fn ($q) => $q->where('event_id', $eventId))
+            ->when($eventIds !== null, fn ($q) => $q->whereIn('event_id', $eventIds));
 
         return [
             'total' => $base()->count(),

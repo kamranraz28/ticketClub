@@ -115,6 +115,15 @@ class Event extends Model
         return $this->categoryPrices()->where('guest_category_id', $categoryId)->first();
     }
 
+    public function scopeAccessibleTo($query, User $user)
+    {
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        return $query->whereIn('id', $user->accessibleEventIds());
+    }
+
     public function scopePublished($query)
     {
         return $query->where('status', 'published');

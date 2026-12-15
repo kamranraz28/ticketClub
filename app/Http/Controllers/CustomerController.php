@@ -20,20 +20,46 @@ class CustomerController extends Controller
         $this->customerService = $customerService;
     }
 
+    private function canAccessCustomer(Request $request, Customer $customer): bool
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return $customer->tickets()
+            ->whereIn('event_id', $user->accessibleEventIds())
+            ->exists();
+    }
+
     public function index(Request $request): Response
     {
+        $user = $request->user();
+        abort_unless($user->isAdmin(), 403);
+
         $filters = $request->only(['search', 'status', 'document_type', 'nationality', 'date_from', 'date_to']);
+        $accessibleIds = $user->isSuperAdmin() ? null : $user->accessibleEventIds();
+        $filters['accessible_event_ids'] = $accessibleIds;
 
         return Inertia::render('Customers/Index', [
             'customers' => $this->customerService->paginate($filters, $request->integer('per_page', 15)),
-            'filters' => $filters,
-            'stats' => $this->customerService->getStats(),
+            'filters' => collect($filters)->except('accessible_event_ids')->all(),
+            'stats' => $this->customerService->getStats($accessibleIds),
             'nationalities' => \App\Models\Nationality::ordered()->get(['code', 'name']),
         ]);
     }
 
     public function create(): Response
     {
+        if (! request()->user()?->isSuperAdmin()) {
+            abort(403);
+        }
+
         return Inertia::render('Customers/Create', [
             'nationalities' => \App\Models\Nationality::ordered()->get(['code', 'name']),
         ]);
@@ -41,6 +67,10 @@ class CustomerController extends Controller
 
     public function store(StoreCustomerRequest $request): RedirectResponse
     {
+        if (! $request->user()->isSuperAdmin()) {
+            abort(403);
+        }
+
         $customer = $this->customerService->create($request->validated());
 
         return redirect()
@@ -48,12 +78,16 @@ class CustomerController extends Controller
             ->with('flash', ['success' => 'Customer created successfully.']);
     }
 
-    public function show(string $uuid): Response
+    public function show(Request $request, string $uuid): Response
     {
         $customer = $this->customerService->find($uuid);
 
         if (!$customer) {
             abort(404);
+        }
+
+        if (! $this->canAccessCustomer($request, $customer)) {
+            abort(403);
         }
 
         $customer->loadMissing(['user', 'tickets' => function ($q) {
@@ -69,12 +103,16 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function edit(string $uuid): Response
+    public function edit(Request $request, string $uuid): Response
     {
         $customer = $this->customerService->find($uuid);
 
         if (!$customer) {
             abort(404);
+        }
+
+        if (! $this->canAccessCustomer($request, $customer)) {
+            abort(403);
         }
 
         $this->authorize('update', $customer);
@@ -93,6 +131,10 @@ class CustomerController extends Controller
             abort(404);
         }
 
+        if (! $this->canAccessCustomer($request, $customer)) {
+            abort(403);
+        }
+
         $this->customerService->update($customer, $request->validated());
 
         return redirect()
@@ -100,12 +142,16 @@ class CustomerController extends Controller
             ->with('flash', ['success' => 'Customer updated successfully.']);
     }
 
-    public function destroy(string $uuid): RedirectResponse
+    public function destroy(Request $request, string $uuid): RedirectResponse
     {
         $customer = $this->customerService->find($uuid);
 
         if (!$customer) {
             abort(404);
+        }
+
+        if (! $this->canAccessCustomer($request, $customer)) {
+            abort(403);
         }
 
         $this->authorize('delete', $customer);

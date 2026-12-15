@@ -33,22 +33,47 @@ class RegistrationController extends Controller
         $this->guests = $guests;
     }
 
+    private function accessibleEventIds(Request $request): ?array
+    {
+        $user = $request->user();
+
+        return $user?->isSuperAdmin() ? null : $user->accessibleEventIds();
+    }
+
+    private function accessibleEvents(Request $request)
+    {
+        return Event::query()
+            ->when(! $request->user()->isSuperAdmin(), fn ($q) => $q->whereIn('id', $request->user()->accessibleEventIds()))
+            ->orderByDesc('start_date');
+    }
+
     public function index(Request $request): Response
     {
+        abort_unless($request->user()->isAdmin(), 403);
+
         $filters = $request->only(['search', 'status', 'ticket_type', 'event_id', 'date_from', 'date_to']);
+        $accessibleIds = $this->accessibleEventIds($request);
+
+        if (! empty($filters['event_id']) && ! $request->user()->canManageEvent((int) $filters['event_id'])) {
+            abort(403);
+        }
+
+        $filters['accessible_event_ids'] = $accessibleIds;
 
         return Inertia::render('Registrations/Index', [
             'registrations' => $this->registrationService->paginate($filters, $request->integer('per_page', 15)),
-            'filters' => $filters,
-            'stats' => $this->registrationService->getStats(),
-            'events' => Event::select('id', 'title', 'start_date')->latest('start_date')->get(),
+            'filters' => collect($filters)->except('accessible_event_ids')->all(),
+            'stats' => $this->registrationService->getStats($accessibleIds),
+            'events' => $this->accessibleEvents($request)->get(['id', 'title', 'start_date']),
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        $events = Event::with(['categoryPrices.category:id,name'])
-            ->latest('start_date')
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $events = $this->accessibleEvents($request)
+            ->with(['categoryPrices.category:id,name'])
             ->get()
             ->map(fn ($event) => [
                 'id' => $event->id,
@@ -73,6 +98,10 @@ class RegistrationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $event = Event::findOrFail($request->input('event_id'));
+
+        if (! $request->user()->canManageEvent($event)) {
+            abort(403);
+        }
 
         $validated = $request->validate([
             'event_id' => ['required', 'integer', 'exists:events,id'],
@@ -102,12 +131,16 @@ class RegistrationController extends Controller
             ->with('flash', ['success' => 'Registration created — ticket confirmed and emailed.']);
     }
 
-    public function show(string $uuid): Response
+    public function show(Request $request, string $uuid): Response
     {
         $ticket = $this->registrationService->find($uuid);
 
         if (!$ticket) {
             abort(404);
+        }
+
+        if (! $request->user()->canManageEvent((int) $ticket->event_id)) {
+            abort(403);
         }
 
         $ticket->loadMissing([
@@ -136,6 +169,10 @@ class RegistrationController extends Controller
             abort(404);
         }
 
+        if (! $request->user()->canManageEvent((int) $ticket->event_id)) {
+            abort(403);
+        }
+
         try {
             $this->registrationService->approve($ticket, $request->input('notes'));
             return back()->with('flash', ['success' => 'Registration approved.']);
@@ -150,6 +187,10 @@ class RegistrationController extends Controller
 
         if (!$ticket) {
             abort(404);
+        }
+
+        if (! $request->user()->canManageEvent((int) $ticket->event_id)) {
+            abort(403);
         }
 
         try {
@@ -168,6 +209,10 @@ class RegistrationController extends Controller
             abort(404);
         }
 
+        if (! $request->user()->canManageEvent((int) $ticket->event_id)) {
+            abort(403);
+        }
+
         $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
 
         $this->registrationService->cancel($ticket, $request->input('reason'));
@@ -175,9 +220,14 @@ class RegistrationController extends Controller
         return back()->with('flash', ['success' => 'Registration cancelled.']);
     }
 
-    public function waitingList(string $eventUuid): Response
+    public function waitingList(Request $request, string $eventUuid): Response
     {
         $event = Event::where('uuid', $eventUuid)->firstOrFail();
+
+        if (! $request->user()->canManageEvent($event)) {
+            abort(403);
+        }
+
         $waitingList = $this->registrationService->getWaitingList($event);
 
         return Inertia::render('Registrations/WaitingList', [
@@ -190,6 +240,10 @@ class RegistrationController extends Controller
     {
         $event = Event::where('uuid', $eventUuid)->firstOrFail();
 
+        if (! $request->user()->canManageEvent($event)) {
+            abort(403);
+        }
+
         $request->validate(['count' => ['required', 'integer', 'min:1', 'max:100']]);
 
         $notified = $this->registrationService->notifyFromWaitingList($event, $request->integer('count'));
@@ -200,6 +254,11 @@ class RegistrationController extends Controller
     public function import(BulkImportRegistrationRequest $request): RedirectResponse
     {
         $event = Event::findOrFail($request->input('event_id'));
+
+        if (! $request->user()->canManageEvent($event)) {
+            abort(403);
+        }
+
         $file = $request->file('import_file');
 
         $registrations = $this->parseImportFile($file);
@@ -217,6 +276,16 @@ class RegistrationController extends Controller
     public function exportCsv(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $filters = $request->only(['event_id', 'status', 'date_from', 'date_to']);
+        $accessibleIds = $this->accessibleEventIds($request);
+
+        if (! empty($filters['event_id']) && ! $request->user()->canManageEvent((int) $filters['event_id'])) {
+            abort(403);
+        }
+
+        if ($accessibleIds !== null && empty($filters['event_id'])) {
+            $filters['event_ids'] = $accessibleIds;
+        }
+
         $csv = $this->exportService->toCsv($filters);
 
         return response()->streamDownload(function () use ($csv) {
@@ -226,12 +295,10 @@ class RegistrationController extends Controller
         ]);
     }
 
-    public function importPage(): Response
+    public function importPage(Request $request): Response
     {
         return Inertia::render('Registrations/Import', [
-            'events' => Event::select('id', 'uuid', 'title', 'start_date')
-                ->latest('start_date')
-                ->get(),
+            'events' => $this->accessibleEvents($request)->get(['id', 'uuid', 'title', 'start_date']),
         ]);
     }
 
