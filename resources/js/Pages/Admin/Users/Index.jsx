@@ -55,7 +55,7 @@ export default function Index({ users, filters, roles }) {
                                         </p>
                                     </div>
                                     {canEdit && (
-                                        <Link href={route('admin.users.edit', user.id)}
+                                        <Link href={route('admin.users.edit', user.uuid)}
                                             aria-label="Edit user"
                                             className="shrink-0 p-2.5 -mr-1 rounded-lg text-neutral-400 hover:text-primary-500 
                                                 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-colors">
@@ -164,7 +164,7 @@ export default function Index({ users, filters, roles }) {
                                         <td className="px-4 py-3.5 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 {canEdit && (
-                                                    <Link href={route('admin.users.edit', user.id)}
+                                                    <Link href={route('admin.users.edit', user.uuid)}
                                                         className="p-2 rounded-lg text-neutral-400 hover:text-primary-500 
                                                             hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-colors">
                                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

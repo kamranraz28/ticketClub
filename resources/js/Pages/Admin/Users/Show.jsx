@@ -79,7 +79,7 @@ export default function Show({ user }) {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                    <Link href={route('admin.users.edit', user.id)}
+                    <Link href={route('admin.users.edit', user.uuid)}
                         className="inline-flex items-center justify-center h-11 px-5 text-sm font-medium text-white
                             bg-primary-500 hover:bg-primary-400 rounded-xl transition-all">
                         Edit user

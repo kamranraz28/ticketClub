@@ -35,12 +35,12 @@ export default function Edit({ user, roles, events = [] }) {
 
     const submit = (e) => {
         e.preventDefault();
-        put(route('admin.users.update', user.id));
+        put(route('admin.users.update', user.uuid));
     };
 
     const handleDelete = () => {
         if (confirm('Are you sure you want to delete this user?')) {
-            destroy(route('admin.users.destroy', user.id));
+            destroy(route('admin.users.destroy', user.uuid));
         }
     };
 
