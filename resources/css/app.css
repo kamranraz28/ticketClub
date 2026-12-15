@@ -1,0 +1,756 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    * {
+        @apply border-neutral-200 dark:border-dark-border;
+    }
+
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /*
+     * Mobile overflow guard.
+     *
+     * Decorative auroras, footer glows and marquees are all clipped by their
+     * own `overflow-hidden`, but a single stray element on any page is enough to
+     * give the whole document a horizontal scrollbar on a phone. `clip` is used
+     * rather than `hidden` because it does not create a scroll container, so
+     * `position: sticky` descendants keep working; `hidden` is the fallback for
+     * browsers without `overflow: clip` (pre-Safari 16).
+     */
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    @supports (overflow: clip) {
+        html,
+        body {
+            overflow-x: clip;
+        }
+    }
+
+    body {
+        @apply bg-neutral-50 dark:bg-dark-bg text-neutral-900 dark:text-dark-text;
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+
+    ::selection {
+        @apply bg-primary-500/20 text-primary-700 dark:text-primary-300;
+    }
+
+    /*
+     * Native dropdown popups (select > option) are drawn by the OS and do not
+     * inherit the select's Tailwind utilities. In dark class mode the popup
+     * inherits the select's transparent background but not its text colour,
+     * leaving options as white-on-white — invisible. Declaring the dark
+     * colour-scheme makes the popup render with a dark background.
+     */
+    .dark {
+        color-scheme: dark;
+    }
+
+    :root {
+        --color-primary-50: #FFF0F0;
+        --color-primary-100: #FFD6D6;
+        --color-primary-200: #FFA3A8;
+        --color-primary-300: #FF6B73;
+        --color-primary-400: #F83C46;
+        --color-primary-500: #E30613;
+        --color-primary-600: #B80010;
+        --color-primary-700: #8A000C;
+        --color-primary-800: #5C0008;
+        --color-primary-900: #2E0004;
+
+        --color-gold-50: #FFF8E1;
+        --color-gold-100: #FFECB3;
+        --color-gold-500: #FFD54F;
+        --color-gold-700: #FFA000;
+
+        --color-green-50: #F0FFF4;
+        --color-green-100: #DCFCE7;
+        --color-green-500: #16A34A;
+        --color-green-700: #15803D;
+
+        --color-blue-50: #EFF6FF;
+        --color-blue-100: #DBEAFE;
+        --color-blue-500: #3B82F6;
+        --color-blue-700: #1D4ED8;
+
+        --color-neutral-50: #FAFAFA;
+        --color-neutral-100: #F5F5F5;
+        --color-neutral-200: #E5E5E5;
+        --color-neutral-400: #A3A3A3;
+        --color-neutral-500: #737373;
+        --color-neutral-700: #404040;
+        --color-neutral-900: #171717;
+
+        --color-dark-bg: #050508;
+        --color-dark-surface: #0D0D14;
+        --color-dark-elevated: #16161F;
+        --color-dark-border: #1E1E2A;
+        --color-dark-text: #EDEDF2;
+        --color-dark-text-secondary: #7B7B8A;
+
+        --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+        --shadow-md: 0 4px 8px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+        --shadow-lg: 0 8px 24px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.02);
+        --shadow-xl: 0 12px 32px rgba(0,0,0,0.06), 0 4px 8px rgba(0,0,0,0.02);
+        --shadow-2xl: 0 24px 48px rgba(0,0,0,0.08);
+        --shadow-glass: 0 4px 24px rgba(0,0,0,0.03), 0 1px 2px rgba(0,0,0,0.02);
+
+        --radius-xs: 4px;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 10px;
+        --radius-xl: 12px;
+        --radius-2xl: 16px;
+        --radius-3xl: 20px;
+        --radius-4xl: 24px;
+        --radius-full: 9999px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.35);
+            --shadow-lg: 0 8px 24px rgba(0,0,0,0.4);
+            --shadow-xl: 0 16px 40px rgba(0,0,0,0.45);
+            --shadow-2xl: 0 24px 60px rgba(0,0,0,0.5);
+            --shadow-glass: 0 4px 24px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.15);
+        }
+    }
+}
+
+@layer components {
+    /* ── Glass Cards ── */
+    .glass-card {
+        @apply bg-white/70 dark:bg-dark-surface/70 backdrop-blur-2xl;
+        @apply border border-neutral-100/60 dark:border-white/[0.04];
+        @apply shadow-glass dark:shadow-glass-dark;
+        @apply rounded-2xl;
+    }
+
+    .glass-card-sm {
+        @apply bg-white/70 dark:bg-dark-surface/70 backdrop-blur-2xl;
+        @apply border border-neutral-100/60 dark:border-white/[0.04];
+        @apply rounded-xl;
+    }
+
+    .glass-card-hover {
+        @apply glass-card;
+        @apply transition-all duration-300 ease-out-quart;
+        @apply hover:shadow-soft-lg dark:hover:shadow-dark-lg;
+        @apply hover:border-neutral-200/60 dark:hover:border-white/[0.08];
+        @apply hover:-translate-y-0.5;
+    }
+
+    .glass-card-premium {
+        @apply glass-card;
+        @apply relative overflow-hidden;
+    }
+
+    .glass-card-premium::before {
+        content: '';
+        @apply absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-500;
+        background: linear-gradient(135deg, rgba(227,6,19,0.03) 0%, transparent 50%);
+    }
+
+    .glass-card-premium:hover::before {
+        @apply opacity-100;
+    }
+
+    /* ── Buttons ── */
+    .btn-base {
+        @apply inline-flex items-center justify-center font-medium;
+        @apply rounded-xl transition-all duration-200 ease-out-quart;
+        @apply active:scale-[0.97];
+        @apply disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100;
+        @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-dark-bg;
+    }
+
+    .btn-primary {
+        @apply btn-base text-white;
+        @apply bg-primary-500 hover:bg-primary-400 active:bg-primary-600;
+        @apply hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary-500/25;
+        @apply active:translate-y-0;
+    }
+
+    .btn-secondary {
+        @apply btn-base;
+        @apply bg-white dark:bg-dark-surface text-neutral-700 dark:text-dark-text;
+        @apply border border-neutral-200 dark:border-dark-border;
+        @apply hover:bg-neutral-50 dark:hover:bg-dark-elevated hover:border-neutral-300 dark:hover:border-dark-muted;
+        @apply hover:-translate-y-0.5 hover:shadow-soft-md dark:hover:shadow-dark-md;
+    }
+
+    .btn-ghost {
+        @apply btn-base;
+        @apply text-neutral-500 dark:text-dark-text-secondary;
+        @apply hover:bg-neutral-100 dark:hover:bg-white/[0.04] hover:text-neutral-700 dark:hover:text-dark-text;
+    }
+
+    .btn-danger {
+        @apply btn-base text-white;
+        @apply bg-red-600 hover:bg-red-500 active:bg-red-700;
+        @apply hover:-translate-y-0.5 hover:shadow-lg hover:shadow-red-500/25;
+    }
+
+    .btn-gold {
+        @apply btn-base;
+        @apply bg-gold-500 text-neutral-900 hover:bg-gold-400;
+        @apply hover:-translate-y-0.5 hover:shadow-lg hover:shadow-gold-500/25;
+    }
+
+    .btn-soft {
+        @apply btn-base;
+        @apply bg-primary-500/8 text-primary-600 dark:text-primary-400;
+        @apply hover:bg-primary-500/15 hover:text-primary-700 dark:hover:text-primary-300;
+    }
+
+    /* ── Button Sizes ── */
+    .btn-sm {
+        @apply h-8 px-3 text-xs gap-1.5;
+    }
+
+    .btn-md {
+        @apply h-10 px-4 text-sm gap-2;
+    }
+
+    .btn-lg {
+        @apply h-12 px-6 text-base gap-2.5;
+    }
+
+    /*
+     * Small text links and buttons -- "View all", "Edit", "Delete", row
+     * actions. They are only as tall as their line box (15-20px), which is
+     * well under the ~44px a thumb needs. This stretches the hit area to 32px
+     * and gives the space straight back with a negative margin, so the target
+     * grows without the surrounding layout moving at all.
+     */
+    .tap-target {
+        @apply inline-flex items-center min-h-8 px-1.5 -mx-1.5 rounded;
+    }
+
+    /*
+     * Same idea for checkbox and radio rows: keep the box itself small so the
+     * form still looks tight, but make the row around it tappable.
+     */
+    .tap-target-box {
+        @apply relative inline-flex items-center justify-center;
+        @apply before:absolute before:-inset-2.5 before:content-[''];
+    }
+
+    /* ── Inputs ── */
+    .input-field {
+        @apply w-full h-11 px-4 text-sm;
+        @apply bg-white dark:bg-dark-surface;
+        @apply border border-neutral-200 dark:border-dark-border;
+        @apply rounded-xl text-neutral-900 dark:text-dark-text;
+        @apply placeholder-neutral-400 dark:placeholder-dark-text-secondary;
+        @apply focus:outline-none focus:ring-2 focus:ring-primary-500/25 focus:border-primary-500/50;
+        @apply disabled:opacity-50 disabled:cursor-not-allowed;
+        @apply transition-all duration-200;
+    }
+
+    .input-field-lg {
+        @apply input-field h-12 text-base;
+    }
+
+    .input-error {
+        @apply input-field;
+        @apply border-red-500/70 focus:ring-red-500/25 focus:border-red-500;
+    }
+
+    /* ── Badges ── */
+    .badge {
+        @apply inline-flex items-center rounded-full font-medium;
+    }
+
+    .badge-sm {
+        @apply badge px-2.5 py-0.5 text-[11px];
+    }
+
+    .badge-md {
+        @apply badge px-3 py-1 text-xs;
+    }
+
+    .badge-lg {
+        @apply badge px-4 py-1.5 text-sm;
+    }
+
+    /* ── Skeleton ── */
+    .skeleton {
+        @apply bg-neutral-100 dark:bg-dark-muted animate-pulse rounded;
+    }
+
+    .skeleton-shimmer {
+        background: linear-gradient(90deg,
+            var(--skeleton-base, #F5F5F5) 25%,
+            var(--skeleton-shine, #EBEBEB) 50%,
+            var(--skeleton-base, #F5F5F5) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 2s infinite linear;
+    }
+
+    .dark .skeleton-shimmer {
+        --skeleton-base: #16161F;
+        --skeleton-shine: #1E1E2A;
+    }
+
+    /* ── Scrollbar ── */
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-neutral-200) transparent;
+    }
+
+    .dark .scrollbar-thin {
+        scrollbar-color: rgba(255,255,255,0.08) transparent;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+        @apply bg-neutral-200 dark:bg-white/[0.08] rounded-full;
+        @apply hover:bg-neutral-300 dark:hover:bg-white/[0.12] transition-colors;
+    }
+
+    /* ── Dividers ── */
+    .divider {
+        @apply w-full h-px bg-neutral-100 dark:bg-white/[0.04];
+    }
+
+    .divider-gradient {
+        @apply w-full h-px bg-gradient-to-r from-transparent via-neutral-200 dark:via-white/[0.08] to-transparent;
+    }
+
+    /* ── KBD ── */
+    .kbd {
+        @apply inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-medium;
+        @apply bg-neutral-100 dark:bg-dark-muted text-neutral-400 dark:text-dark-text-secondary;
+        @apply rounded-md border border-neutral-200 dark:border-dark-border;
+        font-family: inherit;
+        min-width: 1.5rem;
+    }
+
+    /* ── Progress Bar ── */
+    .progress-bar {
+        @apply h-1.5 bg-neutral-100 dark:bg-dark-muted rounded-full overflow-hidden;
+    }
+
+    .progress-bar-fill {
+        @apply h-full rounded-full bg-primary-500 transition-all duration-500 ease-out-quart;
+    }
+
+    /* ── Tooltip ── */
+    .tooltip {
+        @apply absolute z-50 px-2.5 py-1.5 text-xs font-medium;
+        @apply bg-neutral-900 dark:bg-white text-white dark:text-neutral-900;
+        @apply rounded-lg shadow-lg whitespace-nowrap;
+        @apply opacity-0 invisible group-hover:opacity-100 group-hover:visible;
+        @apply transition-all duration-200;
+    }
+
+    /* ── Table ── */
+    .table-header-cell {
+        @apply px-4 py-3.5 text-xs font-semibold tracking-wider uppercase;
+        @apply text-neutral-500 dark:text-dark-text-secondary text-left;
+    }
+
+    .table-body-cell {
+        @apply px-4 py-3.5 text-sm text-neutral-700 dark:text-dark-text whitespace-nowrap;
+    }
+
+    .table-row {
+        @apply border-t border-neutral-100 dark:border-white/[0.04];
+        @apply transition-all duration-150;
+    }
+
+    .table-row-hover {
+        @apply table-row hover:bg-primary-500/[0.02] dark:hover:bg-white/[0.015];
+    }
+
+    /* ── Card ── */
+    .card-premium {
+        @apply bg-white dark:bg-dark-surface;
+        @apply border border-neutral-200 dark:border-dark-border;
+        @apply rounded-2xl shadow-soft dark:shadow-dark-soft;
+        @apply transition-all duration-300 ease-out-quart;
+    }
+
+    .card-premium-hover {
+        @apply card-premium;
+        @apply hover:shadow-soft-lg dark:hover:shadow-dark-lg;
+        @apply hover:border-neutral-300 dark:hover:border-dark-muted;
+        @apply hover:-translate-y-0.5;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .text-pretty {
+        text-wrap: pretty;
+    }
+
+    .bg-grid {
+        background-image:
+            linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+
+    .dark .bg-grid {
+        background-image:
+            linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px);
+    }
+
+    .text-gradient-primary {
+        @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 to-primary-400;
+    }
+
+    .text-gradient-gold {
+        @apply bg-clip-text text-transparent bg-gradient-to-r from-gold-500 to-gold-400;
+    }
+
+    .glow-primary {
+        box-shadow: 0 0 24px rgba(227,6,19,0.25), 0 0 48px rgba(227,6,19,0.1);
+    }
+
+    .glow-gold {
+        box-shadow: 0 0 24px rgba(255,213,79,0.25), 0 0 48px rgba(255,213,79,0.1);
+    }
+
+    .bg-dots {
+        background-image: radial-gradient(circle, currentColor 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+
+    .dark .bg-dots {
+        background-image: radial-gradient(circle, rgba(255,255,255,0.16) 1px, transparent 1px);
+    }
+
+    .mask-fade-bottom {
+        mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+    }
+
+    .animate-delay-100 { animation-delay: 100ms; }
+    .animate-delay-200 { animation-delay: 200ms; }
+    .animate-delay-300 { animation-delay: 300ms; }
+    .animate-delay-400 { animation-delay: 400ms; }
+    .animate-delay-500 { animation-delay: 500ms; }
+}
+
+/* ── Cinematic Register Page ── */
+@keyframes register-border-glow {
+    0%, 100% { opacity: 0.5; filter: hue-rotate(0deg); }
+    50% { opacity: 1; filter: hue-rotate(30deg); }
+}
+
+@keyframes register-orb-drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(30px, -20px) scale(1.1); }
+    50% { transform: translate(-10px, -40px) scale(0.95); }
+    75% { transform: translate(-30px, -10px) scale(1.05); }
+}
+
+@keyframes register-orb-drift-alt {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(-20px, 30px) scale(1.05); }
+    50% { transform: translate(20px, 10px) scale(0.9); }
+    75% { transform: translate(10px, -30px) scale(1.1); }
+}
+
+@keyframes register-shimmer-btn {
+    0% { transform: translateX(-100%) skewX(-15deg); }
+    100% { transform: translateX(200%) skewX(-15deg); }
+}
+
+@keyframes register-gradient-text {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes register-pulse-ring {
+    0% { transform: scale(0.95); opacity: 0.5; }
+    50% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.5; }
+}
+
+@keyframes register-line-flow {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.register-page .animate-border-glow {
+    animation: register-border-glow 4s ease-in-out infinite;
+}
+
+.register-page .animate-orb-drift {
+    animation: register-orb-drift 12s ease-in-out infinite;
+}
+
+.register-page .animate-orb-drift-alt {
+    animation: register-orb-drift-alt 14s ease-in-out infinite;
+}
+
+.register-page .btn-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+    animation: register-shimmer-btn 3s ease-in-out infinite;
+}
+
+.register-page .animate-gradient-text {
+    background-size: 200% auto;
+    animation: register-gradient-text 4s ease infinite;
+}
+
+.register-page .animate-pulse-ring {
+    animation: register-pulse-ring 2s ease-in-out infinite;
+}
+
+.register-page .line-flow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(99,102,241,0.6), transparent);
+    animation: register-line-flow 3s linear infinite;
+}
+
+/* Cinematic input focus glow */
+.register-page input:focus,
+.register-page select:focus {
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.15), 0 0 20px rgba(99,102,241,0.08) !important;
+}
+
+.dark .register-page input:focus,
+.dark .register-page select:focus {
+    box-shadow: 0 0 0 3px rgba(129,140,248,0.2), 0 0 24px rgba(99,102,241,0.12) !important;
+}
+
+/* ------------------------------------------------------------------ *
+ * SweetAlert2
+ *
+ * Swal injects its stylesheet at runtime as *unlayered* CSS, and unlayered
+ * rules outrank every @layer — so Tailwind utilities and the .btn-* component
+ * classes put on the dialog do nothing at all. It is themed here instead,
+ * through the library's own custom properties, which is what they exist for.
+ * This block is deliberately outside @layer for the same reason.
+ * ------------------------------------------------------------------ */
+div.swal2-container {
+    --swal2-border-radius: 1.25rem;
+    --swal2-title-padding: 1.5rem 1.5rem 0;
+    --swal2-html-container-padding: 0.5rem 1.5rem 1.25rem;
+    --swal2-actions-width: auto;
+    --swal2-actions-margin: 0 1.5rem 1.5rem;
+    --swal2-actions-justify-content: stretch;
+    --swal2-confirm-button-border-radius: 0.75rem;
+    --swal2-cancel-button-border-radius: 0.75rem;
+    --swal2-confirm-button-box-shadow: 0 8px 20px -6px rgba(227, 6, 19, 0.45);
+    --swal2-cancel-button-box-shadow: none;
+    --swal2-backdrop: rgba(9, 9, 14, 0.55);
+    --swal2-icon-zoom: 1.15;
+}
+
+html.dark div.swal2-container {
+    --swal2-backdrop: rgba(0, 0, 0, 0.7);
+}
+
+/* Popup surface, border and shadow. */
+div.swal2-container .swal2-popup {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+    color: #0a0a0a;
+}
+
+html.dark div.swal2-container .swal2-popup {
+    background: #0d0d14;
+    border-color: #1e1e2a;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.6);
+    color: #ededf2;
+}
+
+div.swal2-container .swal2-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+}
+
+html.dark div.swal2-container .swal2-title {
+    color: #ededf2;
+}
+
+div.swal2-container .swal2-html-container {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: #52525b;
+    margin: 0;
+    z-index: 1;
+}
+
+html.dark div.swal2-container .swal2-html-container {
+    color: #a1a1aa;
+}
+
+div.swal2-container .swal2-html-container strong {
+    font-weight: 600;
+    color: inherit;
+}
+
+/* Label / value pairs in dialog bodies, e.g. which event goes to which inbox. */
+div.swal2-container .swal2-html-container .swal-sub {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    color: #71717a;
+}
+
+div.swal2-container .swal2-html-container .swal-sub:first-child {
+    margin-top: 0.375rem;
+}
+
+div.swal2-container .swal2-html-container .swal-main {
+    margin: 0 0 0.875rem;
+    font-weight: 600;
+    color: #0a0a0a;
+    overflow-wrap: anywhere;
+}
+
+div.swal2-container .swal2-html-container .swal-last {
+    margin-bottom: 0;
+}
+
+html.dark div.swal2-container .swal2-html-container .swal-sub {
+    color: #8b8b99;
+}
+
+html.dark div.swal2-container .swal2-html-container .swal-main {
+    color: #ededf2;
+}
+
+/* Buttons: Swal's own :where() rules are (0,0,2), so these win on specificity. */
+div.swal2-container .swal2-actions .swal2-styled {
+    flex: 1 1 0%;
+    min-width: 8rem;
+    margin: 0;
+    /* Both buttons get the same 1px border box so the pair lines up exactly;
+       only the secondary one makes it visible. */
+    border: 1px solid transparent;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+div.swal2-container .swal2-actions .swal2-styled:hover {
+    transform: translateY(-1px);
+}
+
+div.swal2-container .swal2-actions .swal2-styled:active {
+    transform: translateY(0);
+}
+
+div.swal2-container .swal2-actions .swal2-styled:focus-visible {
+    box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.35);
+}
+
+div.swal2-container .swal2-actions .swal2-styled[disabled] {
+    opacity: 0.55;
+}
+
+/* The secondary action: an outline rather than a second filled button, so the
+   only thing on screen inviting a click is the primary one. */
+div.swal2-container .swal2-actions .swal2-styled.swal2-neutral {
+    color: #27272a;
+    border: 1px solid #e4e4e7;
+}
+
+html.dark div.swal2-container .swal2-actions .swal2-styled.swal2-neutral {
+    color: #ededf2;
+    background-color: #16161f;
+    border-color: #2a2a36;
+}
+
+html.dark div.swal2-container .swal2-actions .swal2-styled.swal2-neutral:hover {
+    background-color: #1e1e2a;
+}
+
+/* A supplied icon replaces Swal's glyph but keeps its 5em box, so the badge is
+   sized to fill that box and the coloured ring around it is dropped. */
+div.swal2-container .swal2-icon.swal2-icon-brand {
+    border-color: transparent;
+}
+
+div.swal2-container .swal2-icon.swal2-icon-brand .swal2-icon-content {
+    /* Swal renders its glyph at 3.75em inside a 5em box; drop back to the box's
+       own basis so the badge below is sized in the same units. */
+    font-size: inherit;
+    align-items: center;
+    justify-content: center;
+    height: 5em;
+    line-height: 1;
+}
+
+div.swal2-container .swal2-icon.swal2-icon-brand .swal2-icon-content > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 5em;
+    height: 5em;
+    border-radius: 9999px;
+    background: #fff0f0;
+    color: #e30613;
+}
+
+div.swal2-container .swal2-icon.swal2-icon-brand svg {
+    width: 2.5em;
+    height: 2.5em;
+}
+
+div.swal2-container .swal2-close {
+    border-radius: 0.5rem;
+}
+
+@media (max-width: 400px) {
+    div.swal2-container .swal2-actions {
+        flex-direction: column-reverse;
+    }
+
+    div.swal2-container .swal2-actions .swal2-styled {
+        width: 100%;
+        flex: 1 1 auto;
+    }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
