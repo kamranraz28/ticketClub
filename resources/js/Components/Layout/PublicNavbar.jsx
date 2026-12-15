@@ -9,9 +9,7 @@ const container = { hidden: {}, visible: { transition: { staggerChildren: 0.08, 
 const fadeUp = { hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: easeOut } } };
 
 const NAV_LINKS = [
-    { label: 'Schedule', href: '/schedule' },
-    { label: 'Modules', href: '/browse' },
-    { label: 'Venue', href: '/venues' },
+    { label: 'Events', href: '/browse' },
     { label: 'My Tickets', href: '/track-tickets' },
 ];
 
@@ -130,7 +128,7 @@ export default function PublicNavbar() {
 
                             <motion.p variants={fadeUp} initial="hidden" animate="visible"
                                 className="absolute left-6 right-6 text-sm text-neutral-500 dark:text-white/30 bottom-[max(2.5rem,env(safe-area-inset-bottom))]">
-                                Pick a room · See live seat counts · Pay securely
+                                Find an event · Choose your pass · Pay securely
                             </motion.p>
                         </div>
                     </motion.div>

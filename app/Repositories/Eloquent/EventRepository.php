@@ -44,6 +44,7 @@ class EventRepository implements EventRepositoryInterface
     {
         $data['uuid'] = $data['uuid'] ?? (string) Str::uuid();
         $data['slug'] = $data['slug'] ?? Str::slug($data['title']) . '-' . Str::random(6);
+        unset($data['confirmed_count'], $data['total_count']);
 
         return Event::create($data);
     }

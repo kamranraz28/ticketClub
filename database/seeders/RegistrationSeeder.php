@@ -22,7 +22,6 @@ class RegistrationSeeder extends Seeder
 
         foreach ($events as $event) {
             $registrations = min($allCustomers->count(), fake()->numberBetween(3, 8));
-            $sessions = $event->sessions()->bookable()->pluck('id');
 
             for ($i = 0; $i < $registrations; $i++) {
                 $customer = $allCustomers->random();
@@ -30,9 +29,6 @@ class RegistrationSeeder extends Seeder
 
                 $ticket = Ticket::factory()->create([
                     'event_id' => $event->id,
-                    // Multi-hall events sell a room, not a day — seat the ticket
-                    // in a real session so per-hall capacity counters add up.
-                    'event_session_id' => $sessions->isNotEmpty() ? $sessions->random() : null,
                     'customer_id' => $customer->id,
                     'ticket_type' => fake()->randomElement(['general', 'vip', 'general', 'general', 'comp']),
                     'status' => $status,

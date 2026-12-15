@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventGuestCategory;
-use App\Models\EventModule;
-use App\Models\EventSession;
 use App\Models\GuestCategory;
 use App\Models\Ticket;
 use App\Models\User;
@@ -220,7 +218,7 @@ class TicketPlanTest extends TestCase
     {
         $this->seed();
         $admin = User::where('email', 'superadmin@synergyinterface.com')->firstOrFail();
-        $event = Event::where('slug', 'bcs-ict-fest-2026')->firstOrFail();
+        $event = Event::where('slug', 'ticketclub-tech-summit-2027')->firstOrFail();
         $rows = $event->categoryPrices()->with('category')->get();
 
         $payload = $rows->map(fn (EventGuestCategory $row, int $index) => [
@@ -247,7 +245,6 @@ class TicketPlanTest extends TestCase
                 ->firstOrFail();
 
             $this->assertSame($row['capacity'], $saved->capacity);
-            $this->assertSame($row['benefits']['program_access'], $saved->benefits['program_access']);
             $this->assertSame($row['benefits']['note'], $saved->benefits['note']);
 
             // Dinner is a VIP-only entitlement; the service drops the flag
@@ -278,55 +275,36 @@ class TicketPlanTest extends TestCase
         $this->assertSame('reserved', $second->status);
     }
 
-    public function test_a_session_before_the_event_dates_cannot_be_booked(): void
-    {
-        $event = $this->event();
-        $cat = $this->category($event);
-        $module = EventModule::factory()->create([
-            'event_id' => $event->id,
-            'name' => 'Old Setup Day',
-            'slug' => 'old-setup-day-'.Str::lower(Str::random(4)),
-            'access' => 'open',
-        ]);
-        $session = EventSession::factory()->create([
-            'event_id' => $event->id,
-            'module_id' => $module->id,
-            'title' => 'Old Setup Session',
-            'start_time' => now()->addDays(5),
-            'session_date' => now()->addDays(5)->toDateString(),
-        ]);
-
-        $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('outside this event');
-
-        $this->book($event, $cat, ['event_session_id' => $session->id]);
-    }
-
-    public function test_the_seeded_event_has_the_three_published_passes(): void
+    public function test_the_seeded_events_each_have_their_own_published_passes(): void
     {
         $this->seed();
 
-        $event = Event::where('slug', 'bcs-ict-fest-2026')->firstOrFail();
+        $events = Event::whereIn('slug', ['ticketclub-tech-summit-2027', 'startup-showcase-night-2027'])->get();
+        $this->assertCount(2, $events);
 
-        $this->assertSame(3000, $event->max_capacity);
-        $this->assertSame('2026-11-06', $event->start_date->toDateString());
-        $this->assertSame('2026-11-07', $event->end_date->toDateString());
+        $summit = Event::where('slug', 'ticketclub-tech-summit-2027')->firstOrFail();
 
-        $passes = $event->categoryPrices()->with('category')->get()->keyBy(fn ($row) => $row->category->name);
+        $this->assertSame(1200, $summit->max_capacity);
+        $this->assertSame('2027-02-19', $summit->start_date->toDateString());
+        $this->assertSame('2027-02-20', $summit->end_date->toDateString());
 
-        $this->assertSame(500.0, (float) $passes['Student']->price);
-        $this->assertSame(2000, $passes['Student']->capacity);
-        $this->assertSame('selected', $passes['Student']->benefits['program_access']);
+        $passes = $summit->categoryPrices()->with('category')->get()->keyBy(fn ($row) => $row->category->name);
 
-        $this->assertSame(2500.0, (float) $passes['Professional']->price);
-        $this->assertSame(800, $passes['Professional']->capacity);
-        $this->assertSame('all', $passes['Professional']->benefits['program_access']);
+        $this->assertSame(1200.0, (float) $passes['Student']->price);
+        $this->assertSame(400, $passes['Student']->capacity);
+        $this->assertFalse($passes['Student']->includesVipDinner());
+
+        $this->assertSame(3000.0, (float) $passes['Professional']->price);
+        $this->assertSame(600, $passes['Professional']->capacity);
         $this->assertFalse($passes['Professional']->includesVipDinner());
 
-        $this->assertSame(10000.0, (float) $passes['VIP']->price);
-        $this->assertSame(200, $passes['VIP']->capacity);
+        $this->assertSame(7500.0, (float) $passes['VIP']->price);
+        $this->assertSame(100, $passes['VIP']->capacity);
         $this->assertTrue($passes['VIP']->includesVipDinner());
 
+        $showcase = Event::where('slug', 'startup-showcase-night-2027')->firstOrFail();
+        $showcasePasses = $showcase->categoryPrices()->with('category')->get()->keyBy(fn ($row) => $row->category->name);
+        $this->assertSame(500.0, (float) $showcasePasses['Student']->price);
         $this->assertSame(3, GuestCategory::where('is_active', true)->count());
     }
 }

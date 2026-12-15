@@ -813,17 +813,9 @@ export default function Register({ event, preselectedCategoryId, tshirtSizes = [
                                                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                                                     {[
                                                                         { label: 'Gift pack', value: selectedCategory.benefits?.gift_pack },
-                                                                        { label: 'Festival T-shirt', value: selectedCategory.benefits?.tshirt },
-                                                                        { label: 'Snacks & lunch', value: selectedCategory.benefits?.meals },
-                                                                        {
-                                                                            label: 'Program access',
-                                                                            value: selectedCategory.benefits?.program_access === 'all'
-                                                                                ? 'All programs'
-                                                                                : selectedCategory.benefits?.program_access === 'selected'
-                                                                                    ? 'Selected programs*'
-                                                                                    : 'Not included',
-                                                                        },
-                                                                        { label: 'Dinner with special guests', value: selectedCategory.benefits?.vip_dinner },
+                                                                        { label: 'Event T-shirt', value: selectedCategory.benefits?.tshirt },
+                                                                        { label: 'Meals', value: selectedCategory.benefits?.meals },
+                                                                        { label: 'VIP dinner', value: selectedCategory.benefits?.vip_dinner },
                                                                     ].map(({ label, value }) => {
                                                                         const included = value === true || (typeof value === 'string' && value !== 'Not included');
                                                                         return (
@@ -1124,7 +1116,7 @@ export default function Register({ event, preselectedCategoryId, tshirtSizes = [
 
                                                     {/* Fine-print */}
                                                     <p className="text-center text-[11px] leading-relaxed text-neutral-400 dark:text-white/20">
-                                                        Your QR is checked at each program door your pass unlocks.
+                                                        Your QR is checked at the event entrance.
                                                         {displayTotal > 0
                                                             ? ' You will be redirected to our secure payment partner (SSLCommerz); if payment is not completed, no reservation is kept.'
                                                             : ''}

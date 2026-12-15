@@ -15,6 +15,7 @@ class StoreVoucherRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'event_id' => ['required', 'integer', 'exists:events,id'],
             'code' => ['required', 'string', 'max:50', Rule::unique('vouchers', 'code')],
             'description' => ['nullable', 'string', 'max:255'],
             'discount_percent' => ['required', 'numeric', 'min:0.01', 'max:100'],

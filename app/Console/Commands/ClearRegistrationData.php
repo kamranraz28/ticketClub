@@ -11,7 +11,7 @@ class ClearRegistrationData extends Command
 {
     protected $signature = 'data:clear-registrations {--force : Skip the confirmation prompt}';
 
-    protected $description = 'Delete all customers, tickets and registration traces. Events, modules, rooms and schedules are kept.';
+    protected $description = 'Delete all customers, tickets and registration traces. Events are kept.';
 
     public function handle(): int
     {
@@ -19,7 +19,6 @@ class ClearRegistrationData extends Command
             'check_ins',
             'ticket_actions',
             'ticket_add_on',
-            'ticket_module',
             'tickets',
             'waiting_list',
             'customers',
@@ -42,7 +41,7 @@ class ClearRegistrationData extends Command
 
         $this->table(['Table', 'Rows'], collect($counts)->map(fn ($c, $t) => [$t, $c])->values()->all());
 
-        if (! $this->option('force') && ! $this->confirm("Delete {$total} registration rows? Events, modules, rooms and schedules stay.")) {
+        if (! $this->option('force') && ! $this->confirm("Delete {$total} registration rows? Events stay.")) {
             $this->info('Aborted.');
 
             return self::SUCCESS;
@@ -69,7 +68,7 @@ class ClearRegistrationData extends Command
             $this->info("Cleaned storage/{$dir}: {$files->count()} file(s) removed.");
         }
 
-        $this->info("Cleared {$total} registration row(s). Events, modules, rooms and schedules kept.");
+        $this->info("Cleared {$total} registration row(s). Events kept.");
 
         return self::SUCCESS;
     }

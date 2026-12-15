@@ -30,7 +30,7 @@ export default function Login({ status, canResetPassword }) {
 
     return (
         <PublicLayout>
-            <Head title="BCS ICT Fest 2026 — Staff Sign In" />
+            <Head title="TicketClub — Staff Sign In" />
             <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
                 <FlashMessage />
 
@@ -58,7 +58,7 @@ export default function Login({ status, canResetPassword }) {
                         className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-white/10 bg-white dark:bg-white/[0.05] px-4 py-1.5 backdrop-blur"
                     >
                         <span className="h-1.5 w-1.5 rounded-full bg-gold-400 animate-pulse" />
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-600 dark:text-white/60">BCS ICT Fest 2026</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-neutral-600 dark:text-white/60">TicketClub</span>
                     </motion.div>
 
                     <motion.h1
@@ -78,7 +78,7 @@ export default function Login({ status, canResetPassword }) {
                         transition={{ delay: 0.3, duration: 0.6 }}
                         className="mt-2 text-sm text-neutral-500 dark:text-white/40"
                     >
-                        Sign in to manage BCS ICT Fest 2026 — tickets, scans &amp; attendance
+                        Sign in to manage events, tickets, scans &amp; attendance
                     </motion.p>
                 </motion.div>
 

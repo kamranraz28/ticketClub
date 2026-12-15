@@ -309,7 +309,10 @@ class VoucherRedemptionTest extends TestCase
             'is_active' => true,
         ]);
 
+        $event = $this->makeEvent();
+
         $this->actingAs($admin)->post('/vouchers', [
+            'event_id' => $event->id,
             'code' => 'TWO-CATS',
             'discount_percent' => 20,
             'max_uses' => 5,

@@ -109,16 +109,6 @@ export default function Scanner({ auth, events, stats, activeEvent, attendance, 
 
   const handleManualSubmit = (e) => { e.preventDefault(); if (manualQr.trim()) submitScan(manualQr.trim()); };
 
-  const clearResult = () => setLastResult(null);
-  const fmtScanDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-  const fmtScanTime = (d) => d ? new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '';
-  const scheduleLine = (s) => {
-    if (!s) return '';
-    const when = s.start_time
-      ? `${fmtScanDate(s.session_date ?? s.start_time)} · ${fmtScanTime(s.start_time)}${s.end_time ? `–${fmtScanTime(s.end_time)}` : ''}`
-      : (s.session_date ? fmtScanDate(s.session_date) : '');
-    return [s.hall, when].filter(Boolean).join(' · ');
-  };
   const selectedEventObj = events?.find(e => e.id === Number(selectedEvent));
   const readyToScan = !!selectedEvent;
 
@@ -216,29 +206,6 @@ export default function Scanner({ auth, events, stats, activeEvent, attendance, 
                       </p>
                     </div>
                   </div>
-                )}
-                {lastResult.data?.schedule ? (
-                  <div className="mb-3 flex items-center gap-3 rounded-2xl border border-blue-500/20 bg-blue-500/[0.06] p-3 text-left">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-blue-400">
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
-                        {lastResult.data.schedule.title || 'Booked room'}
-                      </p>
-                      {scheduleLine(lastResult.data.schedule) && (
-                        <p className="truncate text-xs text-neutral-500 dark:text-dark-text-secondary">
-                          {scheduleLine(lastResult.data.schedule)}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ) : (lastResult.success || lastResult.code === 'ALREADY_REDEEMED') && (
-                  <p className="mb-3 inline-block rounded-full border border-neutral-300 dark:border-white/10 px-3 py-1 text-xs text-neutral-500 dark:text-dark-text-secondary">
-                    General entry — no fixed room
-                  </p>
                 )}
                 <button onClick={() => { setLastResult(null); setCameraActive(true); }}
                   className="btn-primary w-full sm:w-auto px-6 py-2.5 sm:py-1.5 text-base sm:text-sm min-h-[48px] sm:min-h-0">Scan Next</button>

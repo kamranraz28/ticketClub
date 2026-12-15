@@ -4,11 +4,11 @@ import AppLayout from '@/Layouts/AppLayout';
 import EventForm from '@/Components/Events/EventForm';
 import PageBreadcrumb from '@/Components/UI/PageBreadcrumb';
 
-export default function Create({ venues, guestCategories }) {
+export default function Create({ guestCategories }) {
   const form = useForm({
     title: '',
     description: '',
-    venue_id: '',
+    event_type: 'live',
     venue_name: '',
     venue_address: '',
     venue_lat: '',
@@ -35,13 +35,13 @@ export default function Create({ venues, guestCategories }) {
     <AppLayout>
       <div className="space-y-8">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <PageBreadcrumb items={[{ label: 'Events', href: appUrl("/events") }, { label: 'Create' }]} className="mb-4" />
+          <PageBreadcrumb items={[{ label: 'Events', href: appUrl('/events') }, { label: 'Create' }]} className="mb-4" />
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">Create Event</h1>
           <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">Set up a new event for your attendees</p>
         </motion.div>
 
         <form onSubmit={handleSubmit} encType="multipart/form-data">
-          <EventForm form={form} venues={venues} guestCategories={guestCategories || []} />
+          <EventForm form={form} guestCategories={guestCategories || []} />
         </form>
       </div>
     </AppLayout>

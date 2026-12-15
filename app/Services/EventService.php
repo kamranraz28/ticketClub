@@ -9,23 +9,19 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class EventService
 {
     private $eventRepository;
     private $storageService;
-    private $moduleService;
 
     public function __construct(
         EventRepositoryInterface $eventRepository,
-        FileStorageService $storageService,
-        EventModuleService $moduleService
+        FileStorageService $storageService
     ) {
         $this->eventRepository = $eventRepository;
         $this->storageService = $storageService;
-        $this->moduleService = $moduleService;
     }
 
     public function find(string $uuid): ?Event
@@ -51,8 +47,6 @@ class EventService
 
             $data['slug'] = Str::slug($data['title']) . '-' . Str::random(6);
             $data['created_by'] = $data['created_by'] ?? auth()->id();
-            // The create form no longer asks for a type; existing events and
-            // older clients may still send one.
             $data['event_type'] = $data['event_type'] ?? 'live';
 
             $event = $this->eventRepository->create(collect($data)->except('category_prices')->all());
@@ -60,12 +54,13 @@ class EventService
             $this->syncCategoryPrices($event, $data['category_prices'] ?? null);
 
             if ($template) {
-                $templateData = [];
-                $templateData['ticket_template_path'] = $this->storageService->upload(
-                    $template,
-                    'events/templates',
-                    "event-{$event->uuid}-ticket-template"
-                );
+                $templateData = [
+                    'ticket_template_path' => $this->storageService->upload(
+                        $template,
+                        'events/templates',
+                        "event-{$event->uuid}-ticket-template"
+                    ),
+                ];
                 if (isset($data['qr_x'])) $templateData['qr_x'] = $data['qr_x'];
                 if (isset($data['qr_y'])) $templateData['qr_y'] = $data['qr_y'];
                 if (isset($data['qr_size'])) $templateData['qr_size'] = $data['qr_size'];
@@ -91,9 +86,6 @@ class EventService
                     'event-banner'
                 );
             } else {
-                // No new upload: never let a null/empty banner_image wipe the
-                // stored path (the edit form submits no file when the image
-                // is unchanged).
                 unset($data['banner_image']);
             }
 
@@ -129,7 +121,7 @@ class EventService
 
     public function publish(Event $event): Event
     {
-        if (!$event->canBePublished()) {
+        if (! $event->canBePublished()) {
             throw new \RuntimeException('Event cannot be published in its current state.');
         }
 
@@ -138,7 +130,7 @@ class EventService
 
     public function cancel(Event $event): Event
     {
-        if (!$event->canBeCancelled()) {
+        if (! $event->canBeCancelled()) {
             throw new \RuntimeException('Event cannot be cancelled in its current state.');
         }
 
@@ -203,14 +195,13 @@ class EventService
             $benefits = $row['benefits'] ?? null;
 
             if (is_array($benefits)) {
-                // VIP dinner is a fixed entitlement of the VIP pass, not a
-                // free-form toggle on every category.
                 $category = \App\Models\GuestCategory::find($catId);
                 $isVip = $category !== null && (
                     in_array($category->slug, ['vip', 'vip-guest', 'vipguest'], true)
                     || strtoupper(trim((string) $category->name)) === 'VIP'
                 );
                 $benefits['vip_dinner'] = $isVip && (bool) ($benefits['vip_dinner'] ?? false);
+                unset($benefits['program_access']);
             }
 
             \App\Models\EventGuestCategory::updateOrCreate(
@@ -225,7 +216,6 @@ class EventService
 
         \App\Models\EventGuestCategory::where('event_id', $event->id)
             ->when($ids !== [], fn ($q) => $q->whereNotIn('guest_category_id', $ids))
-            ->when($ids === [], fn ($q) => $q)
             ->delete();
     }
 
@@ -233,7 +223,7 @@ class EventService
     {
         return DB::transaction(function () use ($event) {
             $data = $event->toArray();
-            unset($data['uuid'], $data['slug'], $data['banner_image'], $data['status']);
+            unset($data['uuid'], $data['slug'], $data['banner_image'], $data['status'], $data['id']);
             $data['title'] = $event->title . ' (Copy)';
             $data['status'] = 'draft';
 
@@ -248,50 +238,7 @@ class EventService
                 ]);
             }
 
-            $this->duplicateProgramme($event, $copy);
-
             return $copy;
         });
-    }
-
-    /**
-     * Carry the programme across with the copy.
-     *
-     * Modules are re-created rather than cloned by id, and each session's
-     * module_id is remapped onto its new parent — a copied event that silently
-     * pointed at the original's modules would let an edit in one event change
-     * the other's programme. Halls are shared reference data, so venue_id is
-     * carried over as-is.
-     */
-    private function duplicateProgramme(Event $original, Event $copy): void
-    {
-        $moduleMap = [];
-
-        foreach ($original->modules()->get() as $module) {
-            $attributes = $module->toArray();
-            unset($attributes['id'], $attributes['slug']);
-
-            // Routed through the module service rather than created directly:
-            // /modules/{slug} resolves the slug globally, so a second duplicate
-            // of the same event needs "x-copy-2", not a shadowed "x-copy".
-            $newModule = $this->moduleService->create($copy, [
-                ...$attributes,
-                'slug' => $module->slug . '-copy',
-            ]);
-
-            $moduleMap[$module->id] = $newModule->id;
-        }
-
-        foreach ($original->sessions()->get() as $session) {
-            $attributes = $session->toArray();
-            unset($attributes['id']);
-
-            $copy->sessions()->create([
-                ...$attributes,
-                'module_id' => $attributes['module_id'] === null
-                    ? null
-                    : ($moduleMap[$attributes['module_id']] ?? null),
-            ]);
-        }
     }
 }

@@ -40,7 +40,7 @@ class EventCreateTest extends TestCase
     {
         $this->seed();
         $user = User::where('email', 'superadmin@synergyinterface.com')->firstOrFail();
-        $event = \App\Models\Event::where('slug', 'bcs-ict-fest-2026')->firstOrFail();
+        $event = \App\Models\Event::where('slug', 'ticketclub-tech-summit-2027')->firstOrFail();
         $event->update(['banner_image' => 'events/banners/kept.jpg']);
 
         // The edit form re-submits the stored path when the image is

@@ -5,25 +5,19 @@ namespace App\Providers;
 use App\Models\Campaign;
 use App\Models\Customer;
 use App\Models\Event;
-use App\Models\EventModule;
-use App\Models\EventSession;
 use App\Models\Permission as PermissionModel;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
-use App\Models\Venue;
 use App\Policies\CampaignPolicy;
 use App\Policies\CustomerPolicy;
-use App\Policies\EventModulePolicy;
 use App\Policies\EventPolicy;
-use App\Policies\EventSessionPolicy;
 use App\Policies\PermissionPolicy;
 use App\Policies\ReportPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\TicketPolicy;
 use App\Policies\UserPolicy;
-use App\Policies\VenuePolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
@@ -34,9 +28,6 @@ class AuthServiceProvider extends ServiceProvider
         Role::class => RolePolicy::class,
         PermissionModel::class => PermissionPolicy::class,
         Event::class => EventPolicy::class,
-        EventModule::class => EventModulePolicy::class,
-        EventSession::class => EventSessionPolicy::class,
-        Venue::class => VenuePolicy::class,
         Ticket::class => TicketPolicy::class,
         Customer::class => CustomerPolicy::class,
         Campaign::class => CampaignPolicy::class,

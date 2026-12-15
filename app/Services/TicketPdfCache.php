@@ -60,8 +60,6 @@ class TicketPdfCache
         $ticket->loadMissing(['customer', 'event']);
 
         $sources = [
-            public_path(config('event.ticket_artwork', 'ticket-new.jpeg')),
-            resource_path('views/pdf/ticket-artwork.blade.php'),
             resource_path('views/pdf/ticket.blade.php'),
             app_path('Services/PdfTicketService.php'),
         ];

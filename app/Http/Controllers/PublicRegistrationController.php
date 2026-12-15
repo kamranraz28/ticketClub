@@ -20,11 +20,7 @@ class PublicRegistrationController extends Controller
 
     public function create(string $uuid, Request $request)
     {
-        // module + venue come along for the ride: every session is serialised to
-        // the page with its effective price, access and seat limit, and those
-        // all read down the inheritance chain rather than the row itself.
         $event = Event::published()
-            ->with(['sessions' => fn ($q) => $q->withSeatCounts()->chronological()->with('module', 'venue')])
             ->where('uuid', $uuid)
             ->firstOrFail();
 
@@ -121,6 +117,13 @@ class PublicRegistrationController extends Controller
             return response()->json([
                 'valid' => false,
                 'message' => "We can't find that voucher code. Double-check it and try again.",
+            ]);
+        }
+
+        if ($voucher->event_id !== null && (int) $voucher->event_id !== (int) $event->id) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'This voucher is not valid for this event.',
             ]);
         }
 

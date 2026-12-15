@@ -304,11 +304,7 @@ export default function TrackTickets({ tickets = [], searchedPhone = null }) {
                                                 <p className="mt-1 text-xs text-neutral-500 dark:text-white/30">
                                                     {t.event && fmtDate(t.event.start_date)}{t.event?.venue_name ? ` • ${t.event.venue_name}` : ''}
                                                 </p>
-                                                {t.session && (
-                                                    <p className="mt-0.5 text-xs text-neutral-500 dark:text-white/30">
-                                                        {t.session.title} • {fmtTime(t.session.start_time)}
-                                                    </p>
-                                                )}
+
                                             </div>
                                             <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${STATUS_PILL[t.status] || 'bg-primary-500/10 text-primary-600 dark:text-primary-400 border-primary-500/20'}`}>
                                                 {t.status === 'confirmed' ? 'Paid & confirmed' : t.status === 'redeemed' ? 'Redeemed' : t.status}

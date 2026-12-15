@@ -96,11 +96,6 @@ class EventGuestCategory extends Model
         return (bool) $this->benefit('vip_dinner', false);
     }
 
-    public function programAccess(): string
-    {
-        return (string) $this->benefit('program_access', 'all');
-    }
-
     public function getCurrentPriceAttribute(): float
     {
         return $this->currentPrice();

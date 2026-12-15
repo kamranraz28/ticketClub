@@ -15,7 +15,7 @@ const statusStyles = {
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '”';
 
-export default function Index({ vouchers, filters, stats }) {
+export default function Index({ vouchers, filters, stats, events = [] }) {
   const [search, setSearch] = useState(filters?.search || '');
   const [perPage] = useState(15);
   const [emailModal, setEmailModal] = useState({ open: false, code: '', emails: [], loading: false, filter: '' });
@@ -85,6 +85,10 @@ export default function Index({ vouchers, filters, stats }) {
             placeholder="Search code or description..."
             className="input-field flex-1 min-w-0 sm:min-w-[200px]"
           />
+          <select value={filters?.event_id || ''} onChange={(e) => applyFilters({ event_id: e.target.value, page: 1 })} className="input-field px-3 py-2 text-sm">
+            <option value="">All events</option>
+            {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+          </select>
           <select value={filters?.status || ''} onChange={(e) => applyFilters({ status: e.target.value, page: 1 })} className="input-field px-3 py-2 text-sm">
             <option value="">All statuses</option>
             <option value="active">Active</option>
@@ -104,6 +108,7 @@ export default function Index({ vouchers, filters, stats }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-mono font-semibold text-neutral-900 dark:text-white break-all">{v.code}</p>
+                    {v.event && <p className="text-[11px] font-medium text-primary-500">{v.event.title}</p>}
                     {v.description && (
                       <p className="text-xs text-neutral-500 dark:text-dark-text-secondary mt-0.5 line-clamp-2">{v.description}</p>
                     )}
@@ -190,6 +195,7 @@ export default function Index({ vouchers, filters, stats }) {
                   <tr key={v.uuid} className="border-b border-neutral-100/60 dark:border-white/[0.03] last:border-0">
                     <td className="px-5 py-3">
                       <span className="font-mono font-semibold text-neutral-900 dark:text-white">{v.code}</span>
+                      {v.event && <p className="text-[11px] font-medium text-primary-500">{v.event.title}</p>}
                       {v.description && <p className="text-xs text-neutral-500 dark:text-dark-text-secondary truncate max-w-[220px]">{v.description}</p>}
                       <p className="text-[11px] text-neutral-500 dark:text-dark-text-secondary">
                         {v.guest_categories?.length

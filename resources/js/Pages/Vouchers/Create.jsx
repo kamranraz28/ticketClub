@@ -7,8 +7,9 @@ import VoucherEmails from '@/Components/Vouchers/VoucherEmails';
 const fieldClass = 'input-field w-full';
 const labelClass = 'block text-sm font-medium text-neutral-700 dark:text-dark-text mb-1.5';
 
-export default function Create({ guestCategories = [] }) {
+export default function Create({ guestCategories = [], events = [], selectedEventId = null }) {
   const form = useForm({
+    event_id: selectedEventId ? String(selectedEventId) : '',
     code: '',
     description: '',
     discount_percent: 15,
@@ -47,6 +48,14 @@ export default function Create({ guestCategories = [] }) {
 
         <form onSubmit={submit} className="space-y-6">
           <div className="glass-card p-4 sm:p-6 space-y-4">
+            <div>
+              <label className={labelClass}>Event</label>
+              <select value={form.data.event_id} onChange={(e) => form.setData('event_id', e.target.value)} className={fieldClass}>
+                <option value="">Select event...</option>
+                {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+              </select>
+              {form.errors.event_id && <p className="mt-1 text-xs text-red-400">{form.errors.event_id}</p>}
+            </div>
             <div>
               <label className={labelClass}>Voucher Code</label>
               <input type="text" value={form.data.code} onChange={(e) => form.setData('code', e.target.value.toUpperCase())}

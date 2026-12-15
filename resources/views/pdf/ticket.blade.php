@@ -101,9 +101,7 @@
                 $benefitLines = [];
                 if (!empty($benefits['gift_pack'])) $benefitLines[] = 'Gift pack';
                 if (!empty($benefits['tshirt'])) $benefitLines[] = 'T-shirt';
-                if (!empty($benefits['meals'])) $benefitLines[] = 'Snacks & lunch';
-                if (($benefits['program_access'] ?? null) === 'all') $benefitLines[] = 'All programs';
-                elseif (($benefits['program_access'] ?? null) === 'selected') $benefitLines[] = 'Selected programs';
+                if (!empty($benefits['meals'])) $benefitLines[] = 'Meals';
                 if (!empty($benefits['vip_dinner'])) $benefitLines[] = 'VIP dinner';
             @endphp
             @if($benefitLines)

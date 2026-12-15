@@ -11,12 +11,9 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
-use App\Http\Controllers\EventModuleController;
-use App\Http\Controllers\EventSessionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\GuestCategoryController;
-use App\Http\Controllers\LiveSessionController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\CheckInController;
@@ -26,22 +23,14 @@ use App\Http\Controllers\PublicTicketController;
 use App\Http\Controllers\TicketTrackingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ScannerController;
-use App\Http\Controllers\VenueController;
 use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
-
-require __DIR__ . '/__mobilecheck.php';
 
 Route::get('/', [PublicController::class, 'home'])->name('home');
 
 Route::get('browse', [PublicController::class, 'events'])->name('events.public');
 Route::get('browse/{uuid}', [PublicController::class, 'eventDetail'])->name('events.public.show');
-
-// The programme: day tabs, hall rows, and the bookable room in every slot.
-Route::get('schedule', [PublicController::class, 'schedule'])->name('schedule');
-Route::get('venues', [PublicController::class, 'venues'])->name('venues');
-Route::get('modules/{slug}', [PublicController::class, 'moduleDetail'])->name('modules.show');
 
 // Guest event checkout — no account required. Register with name/email/phone,
 // pay, get the ticket emailed. No payment = no registration (complete or nothing).
@@ -155,40 +144,9 @@ Route::middleware(['auth', 'verified', 'is_active'])->group(function () {
     Route::delete('events/{uuid}/ticket-template', [EventController::class, 'deleteTicketTemplate'])->name('events.ticket-template.destroy');
     Route::post('events/{uuid}/qr-position', [EventController::class, 'updateQrPosition'])->name('events.qr-position.update');
 
-    // The programme: modules (strands + their default pricing and seat limit),
-    // then the schedule (every bookable room, its hall, price and capacity).
-    Route::get('events/{uuid}/modules', [EventModuleController::class, 'index'])->name('events.modules.index');
-    Route::post('events/{uuid}/modules', [EventModuleController::class, 'store'])->name('events.modules.store');
-    Route::put('events/{uuid}/modules/reorder', [EventModuleController::class, 'reorder'])->name('events.modules.reorder');
-    Route::put('events/{uuid}/modules/{module}', [EventModuleController::class, 'update'])->name('events.modules.update');
-    Route::delete('events/{uuid}/modules/{module}', [EventModuleController::class, 'destroy'])->name('events.modules.destroy');
-
-    Route::get('events/{uuid}/schedule', [EventSessionController::class, 'index'])->name('events.sessions.index');
-    Route::post('events/{uuid}/schedule', [EventSessionController::class, 'store'])->name('events.sessions.store');
-    Route::post('events/{uuid}/schedule/bulk', [EventSessionController::class, 'storeMany'])->name('events.sessions.store-many');
-    Route::put('events/{uuid}/schedule/reorder', [EventSessionController::class, 'reorder'])->name('events.sessions.reorder');
-    Route::put('events/{uuid}/schedule/{session}', [EventSessionController::class, 'update'])->name('events.sessions.update');
-    Route::delete('events/{uuid}/schedule/{session}', [EventSessionController::class, 'destroy'])->name('events.sessions.destroy');
-
-    // Halls are shared reference data — one room list serves every event. The
-    // admin manager lives at /rooms because the public hall guide already owns
-    // the /venues URL; both read the same `venues` table.
-    Route::get('rooms', [VenueController::class, 'index'])->name('rooms.index');
-    Route::get('rooms/create', [VenueController::class, 'create'])->name('rooms.create');
-    Route::post('rooms', [VenueController::class, 'store'])->name('rooms.store');
-    Route::put('rooms/reorder', [VenueController::class, 'reorder'])->name('rooms.reorder');
-    Route::get('rooms/{venue}/edit', [VenueController::class, 'edit'])->name('rooms.edit');
-    Route::put('rooms/{venue}', [VenueController::class, 'update'])->name('rooms.update');
-    Route::delete('rooms/{venue}', [VenueController::class, 'destroy'])->name('rooms.destroy');
-
     Route::resource('customers', CustomerController::class)->parameters(['customers' => 'uuid']);
 
     Route::resource('guest-categories', GuestCategoryController::class)->except(['show']);
-
-    Route::get('running-sessions', [LiveSessionController::class, 'index'])->name('running.index');
-    Route::post('running-sessions/{session}/start', [LiveSessionController::class, 'start'])->name('running.start');
-    Route::post('running-sessions/start-many', [LiveSessionController::class, 'startMany'])->name('running.start-many');
-    Route::post('running-sessions/{session}/end', [LiveSessionController::class, 'end'])->name('running.end');
 
     Route::resource('vouchers', VoucherController::class)->except(['show']);
     Route::get('vouchers/{voucher}/emails', [VoucherController::class, 'emails'])->name('vouchers.emails');

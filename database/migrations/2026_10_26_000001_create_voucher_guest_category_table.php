@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('voucher_guest_category')) {
+            return;
+        }
+
         Schema::create('voucher_guest_category', function (Blueprint $table) {
             $table->id();
             $table->foreignId('voucher_id')->constrained('vouchers')->cascadeOnDelete();

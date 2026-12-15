@@ -12,6 +12,7 @@ class Voucher extends Model
 
     protected $fillable = [
         'uuid',
+        'event_id',
         'code',
         'description',
         'discount_percent',
@@ -33,6 +34,11 @@ class Voucher extends Model
             'expires_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function event()
+    {
+        return $this->belongsTo(Event::class);
     }
 
     public function tickets()

@@ -38,7 +38,6 @@ class TicketTrackingController extends Controller
             ->whereHas('customer', fn ($q) => $q->where('phone_normalized', $normalized))
             ->with([
                 'event:id,uuid,title,start_date,end_date,venue_name,venue_address,event_type,banner_image',
-                'session:id,title,location,start_time,end_time',
                 'customer:id,first_name,last_name,email',
             ])
             ->latest('registered_at')
@@ -59,11 +58,6 @@ class TicketTrackingController extends Controller
                         'venue_address' => $ticket->event->venue_address,
                         'event_type' => $ticket->event->event_type,
                         'banner_image' => $ticket->event->banner_image,
-                    ] : null,
-                    'session' => $ticket->session ? [
-                        'title' => $ticket->session->title,
-                        'location' => $ticket->session->location,
-                        'start_time' => $ticket->session->start_time,
                     ] : null,
                     'email' => $ticket->customer && $ticket->customer->email ? [
                         'name' => $ticket->customer->full_name,

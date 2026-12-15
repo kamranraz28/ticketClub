@@ -9,7 +9,7 @@
         {{-- Site-wide fallback. A page's own <Head name="description"> is emitted
              by @inertiaHead below and takes precedence, since Inertia de-dupes
              by tag name. --}}
-        <meta name="description" content="TicketClub by Synergy Interface — book festival passes, pick your module and hall, and track your tickets for BCS ICT Fest 2026 at BCFCC.">
+        <meta name="description" content="TicketClub by Synergy Interface — discover events, book passes and track your tickets.">
         <meta name="theme-color" content="#E30613" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#050508" media="(prefers-color-scheme: dark)">
         <link rel="icon" href="{{ asset('ticketclub-favicon.ico') }}" type="image/x-icon">

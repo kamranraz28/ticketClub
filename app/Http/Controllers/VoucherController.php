@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVoucherRequest;
 use App\Http\Requests\UpdateVoucherRequest;
+use App\Models\Event;
 use App\Models\GuestCategory;
 use App\Models\Voucher;
 use App\Services\VoucherService;
@@ -23,18 +24,21 @@ class VoucherController extends Controller
 
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'status']);
+        $filters = $request->only(['search', 'status', 'event_id']);
 
         return Inertia::render('Vouchers/Index', [
             'vouchers' => $this->voucherService->paginate($filters, $request->integer('per_page', 15)),
             'filters' => $filters,
-            'stats' => $this->voucherService->getStats(),
+            'events' => $this->eventOptions(),
+            'stats' => $this->voucherService->getStats($request->integer('event_id') ?: null),
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Vouchers/Create', [
+            'events' => $this->eventOptions(),
+            'selectedEventId' => $request->integer('event_id') ?: null,
             'guestCategories' => GuestCategory::active()->ordered()->get(['id', 'name']),
         ]);
     }
@@ -53,6 +57,7 @@ class VoucherController extends Controller
         return Inertia::render('Vouchers/Edit', [
             'voucher' => [
                 'uuid' => $voucher->uuid,
+                'event_id' => $voucher->event_id,
                 'code' => $voucher->code,
                 'description' => $voucher->description,
                 'discount_percent' => $voucher->discount_percent,
@@ -65,6 +70,7 @@ class VoucherController extends Controller
                 'emails' => $voucher->emails()->orderBy('email')->pluck('email')->all(),
                 'category_ids' => $voucher->guestCategories()->pluck('guest_categories.id')->all(),
             ],
+            'events' => $this->eventOptions(),
             'guestCategories' => GuestCategory::active()->ordered()->get(['id', 'name']),
         ]);
     }
@@ -80,16 +86,13 @@ class VoucherController extends Controller
 
     public function toggle(Voucher $voucher): RedirectResponse
     {
-        $voucher->update(['is_active' => !$voucher->is_active]);
+        $voucher->update(['is_active' => ! $voucher->is_active]);
 
         return redirect()->back()->with('flash', [
             'success' => $voucher->is_active ? 'Voucher activated.' : 'Voucher deactivated.',
         ]);
     }
 
-    /**
-     * Eligible-email list for the index modal, newest last.
-     */
     public function emails(Voucher $voucher): \Illuminate\Http\JsonResponse
     {
         return response()->json([
@@ -109,5 +112,17 @@ class VoucherController extends Controller
         $voucher->delete();
 
         return redirect()->route('vouchers.index')->with('flash', ['success' => 'Voucher deleted.']);
+    }
+
+    private function eventOptions(): array
+    {
+        return Event::orderByDesc('start_date')
+            ->get(['id', 'uuid', 'title', 'start_date'])
+            ->map(fn (Event $e) => [
+                'id' => $e->id,
+                'title' => $e->title,
+                'start_date' => $e->start_date,
+            ])
+            ->all();
     }
 }

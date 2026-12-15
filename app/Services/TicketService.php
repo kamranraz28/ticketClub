@@ -34,7 +34,6 @@ class TicketService
         return Ticket::with([
             'event:id,title,start_date,end_date,venue_name,venue_address,event_type,banner_image',
             'customer',
-            'session',
             'approver:id,name',
             'rejecter:id,name',
         ])->where('uuid', $uuid)->first();

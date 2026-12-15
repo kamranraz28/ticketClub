@@ -41,22 +41,13 @@ class RegistrationController extends Controller
             'registrations' => $this->registrationService->paginate($filters, $request->integer('per_page', 15)),
             'filters' => $filters,
             'stats' => $this->registrationService->getStats(),
-            'events' => \App\Models\Event::select('id', 'title', 'start_date')->published()->latest('start_date')->get(),
+            'events' => Event::select('id', 'title', 'start_date')->latest('start_date')->get(),
         ]);
     }
 
-    /**
-     * Direct admin registration: name, email, phone, nationality, modules
-     * and schedules — no payment or voucher. The ticket confirms
-     * instantly and is emailed to the address given.
-     */
     public function create(): Response
     {
-        $events = \App\Models\Event::with([
-                'modules' => fn ($q) => $q->bookable()->ordered(),
-                'sessions' => fn ($q) => $q->withSeatCounts()->chronological()->with('module', 'venue'),
-            ])
-            ->published()
+        $events = Event::with(['categoryPrices.category:id,name'])
             ->latest('start_date')
             ->get()
             ->map(fn ($event) => [
@@ -64,23 +55,10 @@ class RegistrationController extends Controller
                 'uuid' => $event->uuid,
                 'title' => $event->title,
                 'start_date' => $event->start_date,
-                'modules' => $event->modules->map(fn ($m) => [
-                    'id' => $m->id,
-                    'code' => $m->code,
-                    'name' => $m->name,
-                    'access' => $m->access,
-                ])->values(),
-                'sessions' => $event->sessions->map(fn ($s) => [
-                    'id' => $s->id,
-                    'module_id' => $s->module_id,
-                    'title' => $s->title,
-                    'session_date' => $s->session_date,
-                    'start_time' => $s->start_time,
-                    'end_time' => $s->end_time,
-                    'hall' => $s->roomLabel(),
-                    'effective_access' => $s->effectiveAccess(),
-                    'is_full' => $s->isFull(),
-                    'seats_left' => $s->seatsLeft(),
+                'categories' => $event->categoryPrices->map(fn ($row) => [
+                    'id' => $row->guest_category_id,
+                    'name' => $row->category?->name ?? 'Category',
+                    'price' => (float) $row->price,
                 ])->values(),
             ])
             ->values();
@@ -103,11 +81,7 @@ class RegistrationController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'nationality' => ['required', 'string', 'size:3', Rule::exists('nationalities', 'code')],
             'tshirt_size' => ['nullable', 'string', Rule::in(TshirtSize::options())],
-            'event_session_id' => ['nullable', 'integer', 'exists:event_sessions,id'],
-            'session_ids' => ['nullable', 'array'],
-            'session_ids.*' => ['integer', 'exists:event_sessions,id'],
-            'module_ids' => ['nullable', 'array'],
-            'module_ids.*' => ['integer', 'exists:event_modules,id'],
+            'guest_category_id' => ['nullable', 'integer', 'exists:guest_categories,id'],
         ]);
 
         $validated['ticket_type'] ??= 'general';
@@ -139,7 +113,7 @@ class RegistrationController extends Controller
         $ticket->loadMissing([
             'event:id,title,start_date,end_date,venue_name,max_capacity,status',
             'customer',
-            'session',
+            'guestCategory:id,name',
             'approver:id,name',
             'rejecter:id,name',
         ]);
@@ -255,8 +229,7 @@ class RegistrationController extends Controller
     public function importPage(): Response
     {
         return Inertia::render('Registrations/Import', [
-            'events' => \App\Models\Event::select('id', 'uuid', 'title', 'start_date')
-                ->published()
+            'events' => Event::select('id', 'uuid', 'title', 'start_date')
                 ->latest('start_date')
                 ->get(),
         ]);

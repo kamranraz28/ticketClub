@@ -46,19 +46,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Ticket artwork
-    |--------------------------------------------------------------------------
-    |
-    | Path (relative to public/) of the JPG/PNG ticket design that customer
-    | details and the QR are printed onto. The layout is measured to the
-    | 900x1600 BCS ICT Fest artwork; swap the file only with the same layout.
-    |
-    */
-
-    'ticket_artwork' => env('TICKET_ARTWORK', 'ticket-new.jpeg'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Ticket delivery channel
     |--------------------------------------------------------------------------
     |

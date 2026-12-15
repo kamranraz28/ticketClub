@@ -8,20 +8,19 @@ import StatusBadge from '@/Components/UI/StatusBadge';
 export default function Index({ registrations, filters, stats, events }) {
   const [search, setSearch] = useState(filters.search || '');
   const [statusFilter, setStatusFilter] = useState(filters.status || '');
+  const [eventFilter, setEventFilter] = useState(filters.event_id || '');
 
-  // Debounced server filter via Inertia — no full page reload, so typing
-  // never loses state and the page never refreshes on its own.
   useEffect(() => {
-    if (search === (filters.search || '') && statusFilter === (filters.status || '')) return;
+    if (search === (filters.search || '') && statusFilter === (filters.status || '') && eventFilter === (filters.event_id || '')) return;
     const timeout = setTimeout(() => {
-      router.get('/registrations', { search, status: statusFilter, page: 1 }, {
+      router.get('/registrations', { search, status: statusFilter, event_id: eventFilter, page: 1 }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
       });
     }, 400);
     return () => clearTimeout(timeout);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, eventFilter]);
 
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '”';
 
@@ -69,6 +68,10 @@ export default function Index({ registrations, filters, stats, events }) {
               </svg>
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, email, event..." className="w-full pl-10 pr-4 py-2.5 input-field" />
             </div>
+            <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="input-field px-4 py-2.5 w-full sm:w-56">
+              <option value="">All Events</option>
+              {events?.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+            </select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field px-4 py-2.5 w-full sm:w-44">
               <option value="">All Status</option>
               <option value="confirmed">Confirmed</option>

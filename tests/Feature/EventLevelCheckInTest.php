@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\CheckIn;
 use App\Models\Event;
-use App\Models\EventModule;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
@@ -136,7 +135,7 @@ class EventLevelCheckInTest extends TestCase
         $this->assertDatabaseCount('check_ins', 1);
         $this->assertDatabaseHas('check_ins', [
             'ticket_id' => $ticket->id,
-            'module_id' => null,
+            'event_id' => $event->id,
         ]);
     }
 
@@ -161,17 +160,15 @@ class EventLevelCheckInTest extends TestCase
         $this->assertDatabaseCount('check_ins', 1);
     }
 
-    public function test_a_legacy_module_check_in_still_burns_the_ticket_for_the_event(): void
+    public function test_a_previous_check_in_still_burns_the_ticket_for_the_event(): void
     {
         $event = $this->event();
-        $module = EventModule::factory()->create(['event_id' => $event->id]);
         $scanner = $this->scanner([$event->id]);
         $ticket = $this->ticket($event);
 
         CheckIn::create([
             'ticket_id' => $ticket->id,
             'event_id' => $event->id,
-            'module_id' => $module->id,
             'customer_id' => $ticket->customer_id,
             'scanned_by' => $scanner->id,
             'scan_method' => 'qr',
@@ -186,22 +183,20 @@ class EventLevelCheckInTest extends TestCase
             ->assertJsonPath('code', 'ALREADY_REDEEMED');
     }
 
-    public function test_a_legacy_module_id_is_ignored_on_scan(): void
+    public function test_extra_scan_fields_are_ignored(): void
     {
         $event = $this->event();
-        $module = EventModule::factory()->create(['event_id' => $event->id]);
         $scanner = $this->scanner([$event->id]);
         $ticket = $this->ticket($event);
 
         $this->actingAs($scanner)->postJson(route('checkin.scan'), [
             'qr_code' => $ticket->qr_code,
             'event_id' => $event->id,
-            'module_id' => $module->id,
+            'module_id' => 999,
         ])->assertOk();
 
         $this->assertDatabaseHas('check_ins', [
             'ticket_id' => $ticket->id,
-            'module_id' => null,
         ]);
     }
 

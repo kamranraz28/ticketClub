@@ -17,6 +17,7 @@ class UpdateVoucherRequest extends FormRequest
         $voucher = $this->route('voucher');
 
         return [
+            'event_id' => ['sometimes', 'required', 'integer', 'exists:events,id'],
             'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('vouchers', 'code')->ignore($voucher?->id)],
             'description' => ['nullable', 'string', 'max:255'],
             'discount_percent' => ['sometimes', 'required', 'numeric', 'min:0.01', 'max:100'],

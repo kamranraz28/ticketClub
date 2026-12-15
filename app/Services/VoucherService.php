@@ -4,20 +4,23 @@ namespace App\Services;
 
 use App\Models\Voucher;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 
 class VoucherService
 {
     public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
-        $query = Voucher::query()->withCount('emails')->with('guestCategories:id,name')->latest();
+        $query = Voucher::query()->with('event:id,title,uuid')->withCount('emails')->with('guestCategories:id,name')->latest();
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
+        }
+
+        if (!empty($filters['event_id'])) {
+            $query->where('event_id', (int) $filters['event_id']);
         }
 
         if (!empty($filters['status'])) {
@@ -66,10 +69,6 @@ class VoucherService
         return $voucher;
     }
 
-    /**
-     * Replace the eligible-email list. Null means "don't touch" (forms
-     * that don't send the field); an empty array reopens the voucher.
-     */
     public function syncEmails(Voucher $voucher, ?array $emails): void
     {
         if ($emails === null) {
@@ -88,10 +87,6 @@ class VoucherService
         }
     }
 
-    /**
-     * Replace the eligible-category list. Null means "don't touch" (forms
-     * that don't send the field); an empty array reopens the voucher.
-     */
     public function syncCategories(Voucher $voucher, ?array $categoryIds): void
     {
         if ($categoryIds === null) {
@@ -109,17 +104,18 @@ class VoucherService
     }
 
     /**
-     * Resolve a voucher code to a usable voucher or throw.
-     *
-     * A voucher with an email list admits only those addresses; one with a
-     * category list admits only those guest categories. No rows = open.
+     * Resolve a voucher code to a usable voucher for an event or throw.
      */
-    public function findUsable(string $code, ?string $email = null, ?int $categoryId = null): Voucher
+    public function findUsable(string $code, ?string $email = null, ?int $categoryId = null, ?int $eventId = null): Voucher
     {
         $voucher = Voucher::where('code', $this->normalizeCode($code))->first();
 
         if (! $voucher) {
             throw new \RuntimeException('Invalid voucher code.');
+        }
+
+        if ($eventId !== null && $voucher->event_id !== null && (int) $voucher->event_id !== (int) $eventId) {
+            throw new \RuntimeException('This voucher is not valid for this event.');
         }
 
         if (! $voucher->is_active) {
@@ -160,9 +156,6 @@ class VoucherService
         return round($price * ((float) $voucher->discount_percent) / 100, 2);
     }
 
-    /**
-     * Atomically claim one use of the voucher, failing if the cap is reached.
-     */
     public function redeem(Voucher $voucher): void
     {
         $affected = Voucher::where('id', $voucher->id)
@@ -175,14 +168,16 @@ class VoucherService
         }
     }
 
-    public function getStats(): array
+    public function getStats(?int $eventId = null): array
     {
+        $query = Voucher::query()->when($eventId, fn ($q) => $q->where('event_id', $eventId));
+
         return [
-            'total' => Voucher::count(),
-            'active' => Voucher::where('is_active', true)->whereColumn('used_count', '<', 'max_uses')->count(),
-            'inactive' => Voucher::where('is_active', false)->count(),
-            'used_up' => Voucher::whereColumn('used_count', '>=', 'max_uses')->count(),
-            'redemptions' => (int) Voucher::sum('used_count'),
+            'total' => (clone $query)->count(),
+            'active' => (clone $query)->where('is_active', true)->whereColumn('used_count', '<', 'max_uses')->count(),
+            'inactive' => (clone $query)->where('is_active', false)->count(),
+            'used_up' => (clone $query)->whereColumn('used_count', '>=', 'max_uses')->count(),
+            'redemptions' => (int) (clone $query)->sum('used_count'),
         ];
     }
 

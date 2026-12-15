@@ -17,7 +17,7 @@ class StoreRegistrationRequest extends FormRequest
         return [
             'event_id' => ['required', 'integer', 'exists:events,id'],
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
-            'event_session_id' => ['nullable', 'integer', 'exists:event_sessions,id'],
+            'guest_category_id' => ['nullable', 'integer', 'exists:guest_categories,id'],
             'ticket_type' => ['required', Rule::in(['general', 'vip', 'vvip', 'comp', 'staff'])],
             'price' => ['nullable', 'numeric', 'min:0'],
             'currency' => ['nullable', 'string', 'size:3'],

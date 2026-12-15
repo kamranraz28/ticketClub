@@ -67,15 +67,6 @@ export default function TicketSuccess({ ticket, downloadUrl, qrSvg, paid = false
                             ))}
                         </div>
 
-                        {ticket?.session && (
-                            <div className="mt-4 p-4 rounded-2xl bg-neutral-50 dark:bg-white/[0.02] border border-neutral-200 dark:border-white/[0.06]">
-                                <p className="text-[11px] uppercase tracking-wide text-neutral-500 dark:text-white/30">Session</p>
-                                <p className="text-sm font-medium text-neutral-800 dark:text-white/80 mt-1">
-                                    {ticket.session.title} • {fmtTime(ticket.session.start_time)}
-                                </p>
-                            </div>
-                        )}
-
                         {ticket?.benefits && (
                             <div className="mt-4 p-4 rounded-2xl bg-neutral-50 dark:bg-white/[0.02] border border-neutral-200 dark:border-white/[0.06]">
                                 <p className="text-[11px] uppercase tracking-wide text-neutral-500 dark:text-white/30">
@@ -84,17 +75,9 @@ export default function TicketSuccess({ ticket, downloadUrl, qrSvg, paid = false
                                 <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                                     {[
                                         { label: 'Gift pack', value: ticket.benefits.gift_pack },
-                                        { label: 'Festival T-shirt', value: ticket.benefits.tshirt },
-                                        { label: 'Snacks & lunch', value: ticket.benefits.meals },
-                                        {
-                                            label: 'Program access',
-                                            value: ticket.benefits.program_access === 'all'
-                                                ? 'All programs'
-                                                : ticket.benefits.program_access === 'selected'
-                                                    ? 'Selected programs*'
-                                                    : 'Not included',
-                                        },
-                                        { label: 'Dinner with special guests', value: ticket.benefits.vip_dinner },
+                                        { label: 'Event T-shirt', value: ticket.benefits.tshirt },
+                                        { label: 'Meals', value: ticket.benefits.meals },
+                                        { label: 'VIP dinner', value: ticket.benefits.vip_dinner },
                                     ].map(({ label, value }) => {
                                         const included = value === true || (typeof value === 'string' && value !== 'Not included');
                                         return (

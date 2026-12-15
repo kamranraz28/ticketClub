@@ -10,7 +10,12 @@ class AddOn extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'description', 'price', 'is_active', 'sort_order'];
+    protected $fillable = ['event_id', 'name', 'slug', 'description', 'price', 'is_active', 'sort_order'];
+
+    public function event()
+    {
+        return $this->belongsTo(Event::class);
+    }
 
     protected function casts(): array
     {

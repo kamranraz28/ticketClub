@@ -12,7 +12,7 @@ class RegistrationRepository implements RegistrationRepositoryInterface
 {
     public function find(string $uuid): ?Ticket
     {
-        return Ticket::with(['event', 'customer', 'session', 'approver', 'rejecter'])->where('uuid', $uuid)->first();
+        return Ticket::with(['event', 'customer', 'approver', 'rejecter'])->where('uuid', $uuid)->first();
     }
 
     public function findById(int $id): ?Ticket
@@ -70,7 +70,7 @@ class RegistrationRepository implements RegistrationRepositoryInterface
 
     public function findByEvent(int $eventId): Collection
     {
-        return Ticket::with(['customer', 'session'])->byEvent($eventId)->latest()->get();
+        return Ticket::with(['customer'])->byEvent($eventId)->latest()->get();
     }
 
     public function findByCustomer(int $customerId): Collection

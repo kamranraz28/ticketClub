@@ -64,50 +64,6 @@ class User extends Authenticatable
         return $this->belongsToMany(Event::class, 'event_scanner')->withTimestamps();
     }
 
-    /**
-     * Modules this scanner is confined to. Empty means every module of every
-     * assigned event, which is how a scanner behaves before it is narrowed.
-     */
-    public function assignedModules()
-    {
-        return $this->belongsToMany(EventModule::class, 'scanner_module', 'user_id', 'module_id')
-            ->withTimestamps();
-    }
-
-    public function isModuleScoped(): bool
-    {
-        return $this->assignedModules()->exists();
-    }
-
-    public function canScanModule(int $moduleId): bool
-    {
-        if ($this->isAdmin()) {
-            return true;
-        }
-
-        // An unscoped scanner keeps whole-event access.
-        if (! $this->isModuleScoped()) {
-            return true;
-        }
-
-        return $this->assignedModules()->whereKey($moduleId)->exists();
-    }
-
-    /**
-     * The modules of one event this scanner may work, narrowed to its
-     * assignments when it has any.
-     */
-    public function scannableModulesFor(int $eventId)
-    {
-        $query = EventModule::where('event_id', $eventId);
-
-        if (! $this->isAdmin() && $this->isModuleScoped()) {
-            $query->whereIn('id', $this->assignedModules()->select('event_modules.id'));
-        }
-
-        return $query->ordered()->get();
-    }
-
     public function isScanner(): bool
     {
         return $this->role?->name === 'checkin-staff';

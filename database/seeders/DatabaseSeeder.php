@@ -13,7 +13,6 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             GuestCategorySeeder::class,
             NationalitySeeder::class,
-            BcsIctFest2026Seeder::class,
             EventSeeder::class,
             RegistrationSeeder::class,
             NotificationSeeder::class,

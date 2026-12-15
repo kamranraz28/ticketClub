@@ -14,7 +14,6 @@ class CheckIn extends Model
     protected $fillable = [
         'ticket_id',
         'event_id',
-        'module_id',
         'customer_id',
         'scanned_by',
         'scan_method',
@@ -43,15 +42,6 @@ class CheckIn extends Model
     public function event()
     {
         return $this->belongsTo(Event::class);
-    }
-
-    /**
-     * Which module door this scan happened at. Null is a legacy or
-     * whole-event scan that predates module coverage.
-     */
-    public function module()
-    {
-        return $this->belongsTo(EventModule::class);
     }
 
     public function customer()

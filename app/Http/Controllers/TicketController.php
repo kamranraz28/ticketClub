@@ -30,7 +30,6 @@ class TicketController extends Controller
         $query = Ticket::with([
             'event:id,title,start_date,end_date,venue_name,event_type',
             'customer:id,first_name,last_name,email',
-            'session:id,title',
         ]);
 
         if ($search = $request->input('search')) {
@@ -84,17 +83,14 @@ class TicketController extends Controller
                         'last_name' => $ticket->customer->last_name,
                         'email' => $ticket->customer->email,
                     ] : null,
-                    'session' => $ticket->session ? [
-                        'uuid' => $ticket->session->uuid,
-                        'title' => $ticket->session->title,
-                    ] : null,
                 ];
             });
 
         return Inertia::render('Tickets/Index', [
             'tickets' => $tickets,
             'filters' => $request->only(['search', 'status', 'type', 'event_id', 'sort', 'dir']),
-            'stats' => $this->getStats(),
+            'events' => \App\Models\Event::select('id', 'title')->latest('start_date')->get(),
+            'stats' => $this->getStats($request->integer('event_id') ?: null),
         ]);
     }
 
@@ -144,13 +140,6 @@ class TicketController extends Controller
                 'nationality' => $ticket->customer->nationality,
                 'tshirt_size' => $ticket->customer->tshirt_size,
             ] : null,
-            'session' => $ticket->session ? [
-                'uuid' => $ticket->session->uuid,
-                'title' => $ticket->session->title,
-                'start_time' => $ticket->session->start_time,
-                'end_time' => $ticket->session->end_time,
-                'location' => $ticket->session->location,
-            ] : null,
             'approver' => $ticket->approver ? [
                 'id' => $ticket->approver->id,
                 'name' => $ticket->approver->name,
@@ -189,7 +178,6 @@ class TicketController extends Controller
         $ticket = Ticket::with([
             'event',
             'customer',
-            'session',
         ])->where('uuid', $uuid)->firstOrFail();
 
         $qrSvg = $this->qrCodeService->generate($ticket);
@@ -216,10 +204,6 @@ class TicketController extends Controller
                     'last_name' => $ticket->customer->last_name,
                     'email' => $ticket->customer->email,
                     'phone' => $ticket->customer->phone,
-                ] : null,
-                'session' => $ticket->session ? [
-                    'title' => $ticket->session->title,
-                    'location' => $ticket->session->location,
                 ] : null,
             ],
             'qrSvg' => $qrSvg,
@@ -275,17 +259,19 @@ class TicketController extends Controller
         ]);
     }
 
-    private function getStats(): array
+    private function getStats(?int $eventId = null): array
     {
+        $base = fn () => Ticket::query()->when($eventId, fn ($q) => $q->where('event_id', $eventId));
+
         return [
-            'total' => Ticket::count(),
-            'confirmed' => Ticket::where('status', 'confirmed')->count(),
-            'pending_approval' => Ticket::where('status', 'pending_approval')->count(),
-            'reserved' => Ticket::where('status', 'reserved')->count(),
-            'redeemed' => Ticket::where('status', 'redeemed')->count(),
-            'cancelled' => Ticket::where('status', 'cancelled')->count(),
-            'rejected' => Ticket::where('status', 'rejected')->count(),
-            'total_revenue' => Ticket::whereIn('status', ['confirmed', 'redeemed'])->sum('price'),
+            'total' => $base()->count(),
+            'confirmed' => $base()->where('status', 'confirmed')->count(),
+            'pending_approval' => $base()->where('status', 'pending_approval')->count(),
+            'reserved' => $base()->where('status', 'reserved')->count(),
+            'redeemed' => $base()->where('status', 'redeemed')->count(),
+            'cancelled' => $base()->where('status', 'cancelled')->count(),
+            'rejected' => $base()->where('status', 'rejected')->count(),
+            'total_revenue' => $base()->whereIn('status', ['confirmed', 'redeemed'])->sum('price'),
         ];
     }
 }

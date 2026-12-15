@@ -19,7 +19,6 @@ class TicketFactory extends Factory
         return [
             'uuid' => (string) Str::uuid(),
             'event_id' => Event::factory(),
-            'event_session_id' => null,
             'customer_id' => Customer::factory(),
             'user_id' => null,
             'ticket_type' => fake()->randomElement(['general', 'vip', 'vvip', 'comp', 'staff']),

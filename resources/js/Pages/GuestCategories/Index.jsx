@@ -17,8 +17,8 @@ export default function Index({ categories, filters, stats }) {
       <div className="space-y-8">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">Guest Categories</h1>
-            <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">Who can register — each event sets its own price per category</p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">Ticket Categories</h1>
+            <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">Global category catalog — each event sets its own price, capacity and benefits per category</p>
           </div>
           <Link href="/guest-categories/create" className="btn-primary h-10 px-5 text-sm inline-flex items-center justify-center gap-2">
             New Category

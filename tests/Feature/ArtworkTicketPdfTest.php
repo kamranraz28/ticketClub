@@ -17,14 +17,10 @@ class ArtworkTicketPdfTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_designed_ticket_artwork_renders_a_pdf(): void
+    public function test_the_default_ticket_renders_a_pdf(): void
     {
-        $this->assertFileExists(public_path('ticket-new.jpeg'));
-        $this->assertFileDoesNotExist(public_path('ticket.jpeg'));
-        $this->assertSame('ticket-new.jpeg', config('event.ticket_artwork'));
-
         $event = Event::factory()->create([
-            'title' => 'BCS ICT Fest 2026',
+            'title' => 'Tech Summit',
             'status' => 'published',
             'registration_deadline' => now()->addDays(5),
             'start_date' => now()->addDays(10),

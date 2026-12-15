@@ -29,7 +29,6 @@ export default function PrintTicket({ ticket, qrSvg }) {
             </div>
 
             {ticket.event?.venue_address && <div><p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Address</p><p className="text-sm text-neutral-700 break-words dark:text-dark-text">{ticket.event.venue_address}</p></div>}
-            {ticket.session && <div><p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">Session</p><p className="text-sm text-neutral-700 break-words dark:text-dark-text">{ticket.session.title}{ticket.session.location ? ` — ${ticket.session.location}` : ''}</p></div>}
 
             <div className="flex justify-center py-6 border-t border-b border-neutral-100 dark:border-white/[0.06]">
               <div className="text-center">

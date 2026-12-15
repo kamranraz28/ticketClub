@@ -106,7 +106,7 @@ export default function Settings({ definitions, settings }) {
       <div className="space-y-6">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 dark:text-white">Settings</h1>
-          <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">Configure application settings across all modules</p>
+          <p className="text-sm text-neutral-500 dark:text-dark-text-secondary mt-1">Configure application settings</p>
         </motion.div>
 
         <div className="flex flex-wrap gap-2 border-b border-neutral-100 dark:border-white/10 pb-px">

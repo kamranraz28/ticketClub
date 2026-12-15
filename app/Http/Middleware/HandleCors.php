@@ -6,7 +6,7 @@ use Illuminate\Http\Middleware\HandleCors as Middleware;
 
 class HandleCors extends Middleware
 {
-    protected $allowedOrigins = [env('FRONTEND_URL', 'http://localhost:3000')];
+    protected $allowedOrigins = ['http://localhost:3000'];
 
     protected $allowedMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
 

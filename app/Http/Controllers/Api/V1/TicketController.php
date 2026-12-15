@@ -54,7 +54,7 @@ class TicketController extends Controller
         $ticket = Ticket::with([
             'event',
             'customer',
-            'session',
+            'guestCategory',
             'checkIn',
         ])->where('uuid', $uuid)->first();
 

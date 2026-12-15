@@ -2,13 +2,9 @@ import { Link } from '@inertiajs/react';
 import { lazy, Suspense, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 
-// The picker pulls in all of pdfjs-dist — ~365 kB, the largest chunk in the
-// build. Imported eagerly it sits in front of every render of this form, so
-// the admin stares at a blank page until it parses. It is only ever needed
-// once a template PDF exists, so it loads on demand instead.
 const QRPositionPicker = lazy(() => import('@/Components/Events/QRPositionPicker'));
 
-export default function EventForm({ form, event, isEdit, venues = [], guestCategories = [] }) {
+export default function EventForm({ form, event, isEdit, guestCategories = [] }) {
   const { data, setData, errors, processing } = form;
 
   const [qrX, setQrX] = useState(event?.qr_x ?? '');
@@ -21,7 +17,6 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
     const file = e.target.files[0];
     if (!file) return;
     setData('ticket_template', file);
-    // Reset QR position when a new template is uploaded
     setQrX('');
     setQrY('');
     setQrSize(40);
@@ -48,10 +43,9 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
     setData('category_prices', next);
   };
   const benefitsOf = (row) => ({
-    gift_pack: true,
-    tshirt: true,
-    meals: true,
-    program_access: 'all',
+    gift_pack: false,
+    tshirt: false,
+    meals: false,
     vip_dinner: false,
     note: '',
     ...(row?.benefits ?? {}),
@@ -65,19 +59,11 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
         guest_category_id: cat.id,
         price: '',
         capacity: '',
-        benefits: {
-          gift_pack: true,
-          tshirt: true,
-          meals: true,
-          program_access: 'all',
-          vip_dinner: false,
-          note: '',
-        },
+        benefits: { gift_pack: false, tshirt: false, meals: false, vip_dinner: false, note: '' },
       }]);
     }
   };
 
-  // PDF preview URL: blob URL for new upload, or storage URL for existing template
   const templatePdfUrl = useMemo(() => {
     if (!isEdit && data.ticket_template) {
       return URL.createObjectURL(data.ticket_template);
@@ -88,10 +74,10 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
     return null;
   }, [!isEdit ? data.ticket_template : null, isEdit ? event?.ticket_template_path : null]);
 
-  const sectionClass = "glass-card-premium p-4 sm:p-6 space-y-6";
-  const fieldClass = "w-full input-field";
-  const errorClass = "border-red-500/50 bg-red-500/5";
-  const labelClass = "block text-sm font-medium text-neutral-700 dark:text-dark-text mb-1.5";
+  const sectionClass = 'glass-card-premium p-4 sm:p-6 space-y-6';
+  const fieldClass = 'w-full input-field';
+  const errorClass = 'border-red-500/50 bg-red-500/5';
+  const labelClass = 'block text-sm font-medium text-neutral-700 dark:text-dark-text mb-1.5';
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
@@ -142,35 +128,6 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className={sectionClass}>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Venue Details</h2>
-            {venues.length > 0 && (
-              <div>
-                <label className={labelClass}>Main hall</label>
-                <select
-                  value={data.venue_id ?? ''}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setData('venue_id', id);
-                    // The public header reads venue_name, so an empty one would
-                    // leave a picked hall invisible on the event page.
-                    const picked = venues.find((v) => String(v.id) === String(id));
-                    if (picked && !data.venue_name) setData('venue_name', picked.name);
-                  }}
-                  className={`${fieldClass} ${errors.venue_id ? errorClass : ''}`}
-                >
-                  <option value="">No main hall selected</option>
-                  {venues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}{v.capacity ? ` — ${v.capacity.toLocaleString()} seats` : ' — open floor'}
-                    </option>
-                  ))}
-                </select>
-                {errors.venue_id && <p className="mt-1 text-xs text-red-400">{errors.venue_id}</p>}
-                <p className="mt-1 text-xs text-neutral-400 dark:text-dark-text-secondary">
-                  Links this event to a room on the shared list, so the hall shows up in usage reporting. The
-                  address below is still what the public page prints.
-                </p>
-              </div>
-            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
                 <label className={labelClass}>Venue Name</label>
@@ -182,11 +139,11 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
               </div>
               <div>
                 <label className={labelClass}>Latitude</label>
-                <input type="number" step="any" value={data.venue_lat || ''} onChange={(e) => setData('venue_lat', e.target.value)} className={fieldClass} placeholder="40.7128" />
+                <input type="number" step="any" value={data.venue_lat || ''} onChange={(e) => setData('venue_lat', e.target.value)} className={fieldClass} placeholder="23.8103" />
               </div>
               <div>
                 <label className={labelClass}>Longitude</label>
-                <input type="number" step="any" value={data.venue_lng || ''} onChange={(e) => setData('venue_lng', e.target.value)} className={fieldClass} placeholder="-74.0060" />
+                <input type="number" step="any" value={data.venue_lng || ''} onChange={(e) => setData('venue_lng', e.target.value)} className={fieldClass} placeholder="90.4125" />
               </div>
             </div>
           </motion.div>
@@ -204,10 +161,10 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className={sectionClass}>
-            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Guest Category Pricing</h2>
+            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Ticket Categories & Pricing</h2>
             <p className="text-xs text-neutral-500">Tick the categories this event sells to, then set each price, seat limit and the benefits included. Leave the seat limit empty for unlimited.</p>
             {guestCategories.length === 0 && (
-              <p className="text-sm text-amber-500">No guest categories yet — <a className="underline" href={appUrl('/guest-categories/create')}>create one</a> first.</p>
+              <p className="text-sm text-amber-500">No ticket categories yet — <a className="underline" href={appUrl('/guest-categories/create')}>create one</a> first.</p>
             )}
             <div className="space-y-3">
               {guestCategories.map((cat) => {
@@ -239,40 +196,25 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
                             <p className="text-xs font-semibold text-neutral-600 dark:text-dark-text">Included</p>
                             {[
                               ['gift_pack', 'Gift pack'],
-                              ['tshirt', 'Festival T-shirt'],
-                              ['meals', 'Snacks & lunch'],
-                              ['vip_dinner', 'Dinner with special guests'],
-                            ].map(([key, label]) => {
-                              const isVipCategory = ['vip', 'vip-guest', 'vipguest'].includes(cat.slug)
-                                || (cat.name ?? '').trim().toUpperCase() === 'VIP';
-                              const vipOnly = key === 'vip_dinner' && !isVipCategory;
-                              return (
-                                <label key={key} className={`flex items-center gap-2 text-xs text-neutral-700 dark:text-dark-text ${vipOnly ? 'opacity-40' : ''}`}>
-                                  <input
-                                    type="checkbox"
-                                    checked={vipOnly ? false : !!benefits[key]}
-                                    disabled={vipOnly}
-                                    onChange={(e) => setBenefit(idx, key, e.target.checked)}
-                                    className="w-3.5 h-3.5"
-                                  />
-                                  {label}
-                                  {vipOnly && <span className="text-[10px]">(VIP only)</span>}
-                                </label>
-                              );
-                            })}
+                              ['tshirt', 'T-shirt'],
+                              ['meals', 'Meals'],
+                              ['vip_dinner', 'VIP dinner'],
+                            ].map(([key, label]) => (
+                              <label key={key} className="flex items-center gap-2 text-xs text-neutral-700 dark:text-dark-text">
+                                <input
+                                  type="checkbox"
+                                  checked={!!benefits[key]}
+                                  onChange={(e) => setBenefit(idx, key, e.target.checked)}
+                                  className="w-3.5 h-3.5"
+                                />
+                                {label}
+                              </label>
+                            ))}
                           </div>
                           <div className="space-y-3">
                             <div>
-                              <label className={labelClass}>Program access</label>
-                              <select value={benefits.program_access ?? 'all'} onChange={(e) => setBenefit(idx, 'program_access', e.target.value)} className={fieldClass}>
-                                <option value="all">All programs</option>
-                                <option value="selected">Selected programs</option>
-                                <option value="none">No program access</option>
-                              </select>
-                            </div>
-                            <div>
                               <label className={labelClass}>Note (optional)</label>
-                              <input type="text" value={benefits.note ?? ''} onChange={(e) => setBenefit(idx, 'note', e.target.value)} className={fieldClass} placeholder="e.g. Some programs are reserved for professionals" />
+                              <input type="text" value={benefits.note ?? ''} onChange={(e) => setBenefit(idx, 'note', e.target.value)} className={fieldClass} placeholder="Anything else included with this pass" />
                             </div>
                           </div>
                         </div>
@@ -328,7 +270,7 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className={sectionClass}>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Ticket Template (PDF)</h2>
             <p className="text-xs text-neutral-500 dark:text-dark-text-secondary">
-              Upload a designed ticket PDF. The QR code will be stamped at the position below. Leave blank to use the default template.
+              Upload a designed ticket PDF. The QR code will be stamped at the position below. Leave blank to use the default ticket.
             </p>
 
             {!isEdit && data.ticket_template && (
@@ -351,37 +293,30 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
               </div>
             )}
 
-            <div className="space-y-3">
-              <label className="flex items-center gap-3">
-                <input type="file" accept="application/pdf" onChange={handleTemplate}
-                  className="w-full min-w-0 flex-1 text-xs text-neutral-500 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-500/10 file:px-3 sm:file:px-4 file:py-2 file:text-xs file:font-medium file:text-primary-500 hover:file:bg-primary-500/20 cursor-pointer" />
-              </label>
+            {!isEdit && (
+              <div className="space-y-3">
+                <label className="flex items-center gap-3">
+                  <input type="file" accept="application/pdf" onChange={handleTemplate}
+                    className="w-full min-w-0 flex-1 text-xs text-neutral-500 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-500/10 file:px-3 sm:file:px-4 file:py-2 file:text-xs file:font-medium file:text-primary-500 hover:file:bg-primary-500/20 cursor-pointer" />
+                </label>
 
-              {templatePdfUrl && (
-                <Suspense
-                  fallback={
-                    <div className="flex items-center justify-center h-64 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.02]">
-                      <div className="flex items-center gap-2 text-xs text-neutral-500">
-                        <div className="w-4 h-4 border-2 border-neutral-300 border-t-neutral-500 rounded-full animate-spin" />
-                        Loading the template preview…
-                      </div>
-                    </div>
-                  }
-                >
-                  <QRPositionPicker
-                    pdfUrl={templatePdfUrl}
-                    qrX={qrX}
-                    qrY={qrY}
-                    qrSize={qrSize}
-                    onChange={({ qr_x, qr_y, qr_size }) => {
-                      if (qr_x !== undefined) { setQrX(qr_x); setData('qr_x', qr_x); }
-                      if (qr_y !== undefined) { setQrY(qr_y); setData('qr_y', qr_y); }
-                      if (qr_size !== undefined) { setQrSize(qr_size); setData('qr_size', qr_size); }
-                    }}
-                  />
-                </Suspense>
-              )}
-            </div>
+                {templatePdfUrl && (
+                  <Suspense fallback={<div className="flex items-center justify-center h-64 rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.02] text-xs text-neutral-500">Loading template preview…</div>}>
+                    <QRPositionPicker
+                      pdfUrl={templatePdfUrl}
+                      qrX={qrX}
+                      qrY={qrY}
+                      qrSize={qrSize}
+                      onChange={({ qr_x, qr_y, qr_size }) => {
+                        if (qr_x !== undefined) { setQrX(qr_x); setData('qr_x', qr_x); }
+                        if (qr_y !== undefined) { setQrY(qr_y); setData('qr_y', qr_y); }
+                        if (qr_size !== undefined) { setQrSize(qr_size); setData('qr_size', qr_size); }
+                      }}
+                    />
+                  </Suspense>
+                )}
+              </div>
+            )}
           </motion.div>
         </div>
       </div>
@@ -390,12 +325,7 @@ export default function EventForm({ form, event, isEdit, venues = [], guestCateg
         className="flex flex-wrap items-center justify-end gap-3 pb-24 lg:pb-8">
         <Link href={event ? appUrl(`/events/${event.uuid}`) : appUrl('/events')} className="btn-secondary h-10 px-6 text-sm inline-flex items-center justify-center">Cancel</Link>
         <button type="submit" disabled={processing} className="btn-primary h-10 px-6 text-sm">
-          {processing ? (
-            <span className="flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              Saving...
-            </span>
-          ) : isEdit ? 'Update Event' : 'Create Event'}
+          {processing ? 'Saving...' : isEdit ? 'Update Event' : 'Create Event'}
         </button>
       </motion.div>
     </div>

@@ -205,17 +205,6 @@ export default function Show({ ticket, history, qrSvg, pdfExists }) {
               </motion.div>
             )}
 
-            {ticket.session && (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass-card p-6">
-                <h2 className="text-xs font-semibold text-neutral-500 dark:text-dark-text-secondary uppercase tracking-wider mb-4">Session</h2>
-                <div className="p-3 rounded-xl bg-neutral-50 dark:bg-white/[0.02] border border-neutral-200 dark:border-white/[0.04]">
-                  <p className="text-sm font-medium text-neutral-700 dark:text-dark-text">{ticket.session.title}</p>
-                  {ticket.session.location && <p className="text-xs text-neutral-500 mt-0.5">{ticket.session.location}</p>}
-                  <p className="text-xs text-neutral-500 mt-0.5">{ticket.session.start_time} — {ticket.session.end_time}</p>
-                </div>
-              </motion.div>
-            )}
-
             {ticket.approver && (
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass-card p-6">
                 <h2 className="text-xs font-semibold text-neutral-500 dark:text-dark-text-secondary uppercase tracking-wider mb-4">Approved By</h2>

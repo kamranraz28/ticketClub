@@ -26,7 +26,6 @@ class PublicTicketController extends Controller
             'event:id,title,start_date,end_date,venue_name,venue_address,event_type,banner_image',
             'customer:id,first_name,last_name,email,phone',
             'guestCategory:id,name,slug',
-            'session:id,title,location,start_time,end_time',
             'addOns:id,name,price',
         ])->where('uuid', $uuid)->firstOrFail();
 
@@ -171,12 +170,6 @@ class PublicTicketController extends Controller
             ] : null,
             'category' => $ticket->guestCategory?->name,
             'benefits' => $this->benefitsFor($ticket),
-            'session' => $ticket->session ? [
-                'title' => $ticket->session->title,
-                'location' => $ticket->session->location,
-                'start_time' => $ticket->session->start_time,
-                'end_time' => $ticket->session->end_time,
-            ] : null,
             'add_ons' => $ticket->addOns->map(fn ($a) => [
                 'id' => $a->id,
                 'name' => $a->pivot->name ?? $a->name,

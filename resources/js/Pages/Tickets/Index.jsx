@@ -5,10 +5,11 @@ import AppLayout from '@/Layouts/AppLayout';
 import Pagination from '@/Components/UI/Pagination';
 import StatusBadge from '@/Components/UI/StatusBadge';
 
-export default function Index({ tickets, filters, stats }) {
+export default function Index({ tickets, filters, stats, events = [] }) {
   const [search, setSearch] = useState(filters.search || '');
   const [statusFilter, setStatusFilter] = useState(filters.status || '');
   const [typeFilter, setTypeFilter] = useState(filters.type || '');
+  const [eventFilter, setEventFilter] = useState(filters.event_id || '');
   const [approving, setApproving] = useState(null);
   const initial = useRef(true);
 
@@ -27,10 +28,11 @@ export default function Index({ tickets, filters, stats }) {
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (typeFilter) params.set('type', typeFilter);
+      if (eventFilter) params.set('event_id', eventFilter);
       router.get(appUrl(`/tickets?${params.toString()}`));
     }, 400);
     return () => clearTimeout(timeout);
-  }, [search, statusFilter, typeFilter]);
+  }, [search, statusFilter, typeFilter, eventFilter]);
 
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '”';
 
@@ -66,6 +68,10 @@ export default function Index({ tickets, filters, stats }) {
               </svg>
               <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tickets..." className="w-full pl-10 pr-4 py-2.5 input-field" />
             </div>
+            <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)} className="input-field px-4 py-2.5 w-full sm:w-56">
+              <option value="">All Events</option>
+              {events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+            </select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field px-4 py-2.5 w-full sm:w-44">
               <option value="">All Status</option>
               <option value="confirmed">Confirmed</option>
