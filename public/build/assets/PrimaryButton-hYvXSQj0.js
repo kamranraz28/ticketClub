@@ -1,0 +1,1 @@
+import{j as n}from"./app-o9ykCstq.js";function x({className:t="",disabled:s,children:r,...m}){return n.jsx("button",{...m,disabled:s,className:`btn- h-11 sm:h-10 px-5 text-sm ${t}`,children:r})}export{x as P};
