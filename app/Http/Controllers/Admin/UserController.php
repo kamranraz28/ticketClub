@@ -106,7 +106,9 @@ class UserController extends Controller
         $eventIds = $data['event_ids'] ?? [];
         unset($data['event_ids']);
 
-        if (isset($data['password'])) {
+        if (blank($data['password'] ?? null)) {
+            unset($data['password']);
+        } else {
             $data['password'] = Hash::make($data['password']);
         }
 

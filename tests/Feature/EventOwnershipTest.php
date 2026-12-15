@@ -281,6 +281,28 @@ class EventOwnershipTest extends TestCase
                 ->has('events.data', 1)
                 ->where('events.data.0.uuid', $created->uuid)
             );
+
+        // Editing a user without a new password must keep the existing hash.
+        $originalHash = $manager->password;
+        $this->actingAs($superAdmin)
+            ->get(route('admin.users.edit', $manager->uuid))
+            ->assertOk();
+        $this->actingAs($superAdmin)
+            ->put(route('admin.users.update', $manager->uuid), [
+                'name' => $manager->name,
+                'email' => $manager->email,
+                'phone' => $manager->phone,
+                'password' => '',
+                'password_confirmation' => '',
+                'role_id' => $adminRole->id,
+                'is_active' => true,
+                'event_ids' => [$anotherEvent->id],
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $manager->refresh();
+        $this->assertSame($originalHash, $manager->password);
+        $this->assertSame([$anotherEvent->id], $manager->assignedEvents()->pluck('events.id')->map(fn ($id) => (int) $id)->all());
     }
 
     public function test_scanner_cannot_access_management_pages(): void
